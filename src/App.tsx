@@ -221,12 +221,6 @@ export default function App() {
     setCurrentView('admin-dashboard')
   }
 
-  const requirePwa = () => {
-    if (computeIsPwa()) return true
-    notify.info('Open Triple One from your Home Screen to use this.', { description: 'Add it with Share → Add to Home Screen, then open it from there.' })
-    return false
-  }
-
   const handleLogout = () => {
     // Revoke the server-side sessions; the local sign-out doesn't wait on it.
     for (const token of [currentMember?.session_token, currentAdmin?.session_token]) {

@@ -68,7 +68,12 @@ export function PrsPage({ member, prs: initialPrs, onPrsUpdate, onBack }: PrsPag
     const grouped: Record<string, PersonalRecord> = {}
     prs.forEach(pr => {
       const movementName = pr.movement?.name || 'Unknown'
-      if (!grouped[movementName] || new Date(pr.recorded_at) > new Date(grouped[movementName].recorded_at)) {
+      const current = grouped[movementName]
+      if (
+        !current ||
+        pr.value > current.value ||
+        (pr.value === current.value && new Date(pr.recorded_at) > new Date(current.recorded_at))
+      ) {
         grouped[movementName] = pr
       }
     })

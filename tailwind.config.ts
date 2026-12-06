@@ -20,7 +20,7 @@ export default {
 		extend: {
 			fontFamily: {
 				cinzel: ['Cinzel', 'serif'],
-				altone: ['Altone', 'system-ui', 'sans-serif'],
+				altone: ['ui-sans-serif', 'system-ui', 'sans-serif'],
 			},
 			colors: {
 				't1-red': '#ba181c',

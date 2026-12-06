@@ -133,7 +133,7 @@ export function AssessmentBooking({ onBack, onSuccess }: AssessmentBookingProps)
     const phone = formData.phone.trim()
     const egyptPhoneRegex = /^01\d{9}$/
     if (!egyptPhoneRegex.test(phone)) {
-      setError('Enter a valid Egyptian number (11 digits starting with 01')
+      setError('Enter a valid Egyptian number (11 digits starting with 01)')
       return
     }
     setError('')
@@ -178,7 +178,7 @@ export function AssessmentBooking({ onBack, onSuccess }: AssessmentBookingProps)
 
   if (success) {
     return (
-      <div className="h-screen bg-t1-black text-t1-cream overflow-hidden flex items-center justify-center p-6" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <div className="min-h-[100dvh] bg-t1-black text-t1-cream overflow-y-auto flex items-center justify-center p-6" style={{ paddingTop: 'max(1.5rem, env(safe-area-inset-top))', paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
         <div className="max-w-md w-full text-center space-y-6">
           <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center">
             <CheckCircle className="w-10 h-10 text-white" />
@@ -216,7 +216,7 @@ export function AssessmentBooking({ onBack, onSuccess }: AssessmentBookingProps)
               <div className="pt-1">
                 <button
                   type="button"
-                  onClick={() => window.open(branches.find(b => b.id === formData.branch)?.location, '_blank')}
+                  onClick={() => window.open(branches.find(b => b.id === formData.branch)?.location, '_blank', 'noopener,noreferrer')}
                   className="w-full h-11 flex items-center justify-center gap-2 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/30 hover:border-emerald-500/50 rounded-xl text-emerald-400 hover:text-emerald-300 transition-all duration-200 font-semibold"
                 >
                   <MapPin className="w-5 h-5" />
@@ -240,7 +240,7 @@ export function AssessmentBooking({ onBack, onSuccess }: AssessmentBookingProps)
   }
 
   return (
-    <div className="h-screen bg-t1-black text-t1-cream overflow-hidden flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+    <div className="min-h-[100dvh] bg-t1-black text-t1-cream overflow-y-auto flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-t1-dark-red/20 via-transparent to-transparent" />
       
       <div className="relative flex-1 flex flex-col max-w-md mx-auto px-6 py-8 w-full">

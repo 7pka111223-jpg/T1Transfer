@@ -414,23 +414,35 @@ export function WorkoutTracking({ memberId }: WorkoutTrackingProps) {
       )}
 
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+        <div
+          className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="log-pr-dialog-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowAddModal(false)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setShowAddModal(false)
+          }}
+        >
           <div className="bg-t1-black border border-t1-red/30 rounded-2xl w-full max-w-sm p-6 space-y-5">
             <div className="flex items-center justify-between">
-              <h3 className="font-cinzel font-bold text-lg">Log Personal Record</h3>
-              <button onClick={() => setShowAddModal(false)} className="text-muted-foreground hover:text-t1-cream">
+              <h3 id="log-pr-dialog-title" className="font-cinzel font-bold text-lg">Log Personal Record</h3>
+              <button type="button" onClick={() => setShowAddModal(false)} aria-label="Close dialog" className="p-2 text-muted-foreground hover:text-t1-cream rounded-lg">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm text-muted-foreground mb-2">Movement</label>
+                <label htmlFor="pr-movement-select" className="block text-sm text-muted-foreground mb-2">Movement</label>
                 <div className="relative">
                   <select
+                    id="pr-movement-select"
                     value={selectedMovement}
                     onChange={(e) => setSelectedMovement(e.target.value)}
-                    className="w-full h-12 pl-4 pr-10 bg-secondary border border-t1-red/20 rounded-xl text-t1-cream appearance-none cursor-pointer focus:outline-none focus:border-t1-red/50"
+                    className="w-full h-12 pl-4 pr-10 bg-secondary border border-t1-red/20 rounded-xl text-t1-cream appearance-none cursor-pointer focus:border-t1-red/50"
                   >
                     <option value="">Select movement</option>
                     {movements.map(m => (
@@ -442,9 +454,11 @@ export function WorkoutTracking({ memberId }: WorkoutTrackingProps) {
               </div>
 
               <div>
-                <label className="block text-sm text-muted-foreground mb-2">Record Type</label>
-                <div className="grid grid-cols-2 gap-2">
+                <span id="pr-record-type-label" className="block text-sm text-muted-foreground mb-2">Record Type</span>
+                <div role="group" aria-labelledby="pr-record-type-label" className="grid grid-cols-2 gap-2">
                   <button
+                    type="button"
+                    aria-pressed={recordType === 'max_reps'}
                     onClick={() => setRecordType('max_reps')}
                     className={`h-12 rounded-xl border transition-all ${
                       recordType === 'max_reps' 
@@ -455,6 +469,8 @@ export function WorkoutTracking({ memberId }: WorkoutTrackingProps) {
                     <Repeat className="w-4 h-4 inline mr-1" /> Max Reps
                   </button>
                   <button
+                    type="button"
+                    aria-pressed={recordType === 'weighted'}
                     onClick={() => setRecordType('weighted')}
                     className={`h-12 rounded-xl border transition-all ${
                       recordType === 'weighted' 
@@ -468,26 +484,29 @@ export function WorkoutTracking({ memberId }: WorkoutTrackingProps) {
               </div>
 
               <div>
-                <label className="block text-sm text-muted-foreground mb-2">
+                <label htmlFor="pr-value-input" className="block text-sm text-muted-foreground mb-2">
                   {recordType === 'weighted' ? 'Weight (kg)' : 'Max Reps'}
                 </label>
                 <input
+                  id="pr-value-input"
                   type="number"
+                  inputMode="decimal"
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
                   placeholder="0"
-                  className="w-full h-12 px-4 bg-secondary border border-t1-red/20 rounded-xl text-t1-cream focus:outline-none focus:border-t1-red/50"
+                  className="w-full h-12 px-4 bg-secondary border border-t1-red/20 rounded-xl text-t1-cream focus:border-t1-red/50"
                 />
               </div>
 
               <div>
-                <label className="block text-sm text-muted-foreground mb-2">Notes (optional)</label>
+                <label htmlFor="pr-notes-input" className="block text-sm text-muted-foreground mb-2">Notes (optional)</label>
                 <textarea
+                  id="pr-notes-input"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Any notes about this record..."
                   rows={2}
-                  className="w-full px-4 py-3 bg-secondary border border-t1-red/20 rounded-xl text-t1-cream focus:outline-none focus:border-t1-red/50 resize-none"
+                  className="w-full px-4 py-3 bg-secondary border border-t1-red/20 rounded-xl text-t1-cream focus:border-t1-red/50 resize-none"
                 />
               </div>
             </div>

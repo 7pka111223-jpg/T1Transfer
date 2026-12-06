@@ -191,7 +191,7 @@ export function CoachCheckIn({ adminToken, alwaysShow = false }: { adminToken?: 
       )}
 
       {message && (
-        <p className={`text-sm ${message.kind === 'success' ? 'text-emerald-400' : 'text-red-400'}`}>{message.text}</p>
+        <p role={message.kind === 'error' ? 'alert' : 'status'} className={`text-sm ${message.kind === 'success' ? 'text-emerald-400' : 'text-red-400'}`}>{message.text}</p>
       )}
     </div>
   )

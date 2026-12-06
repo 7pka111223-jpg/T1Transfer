@@ -138,6 +138,8 @@ export function MemberLogin({ onBack, onLogin, onActivate }: MemberLoginProps) {
               <Input
                 id="pin"
                 type={showPin ? 'text' : 'password'}
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 required
                 maxLength={4}
                 value={pin}
@@ -148,7 +150,8 @@ export function MemberLogin({ onBack, onLogin, onActivate }: MemberLoginProps) {
               <button
                 type="button"
                 onClick={() => setShowPin(!showPin)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-t1-cream"
+                aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-muted-foreground hover:text-t1-cream rounded-lg"
               >
                 {showPin ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
@@ -164,7 +167,6 @@ export function MemberLogin({ onBack, onLogin, onActivate }: MemberLoginProps) {
             disabled={isSubmitting}
             className="relative w-full h-16 overflow-hidden bg-gradient-to-r from-t1-red via-t1-dark-red to-t1-red text-white font-cinzel font-bold text-lg rounded-2xl shadow-lg shadow-t1-red/30 hover:shadow-xl hover:shadow-t1-red/40 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full animate-shine" />
             {isSubmitting ? (
               <span className="relative z-10 flex items-center justify-center gap-2">
                 <Loader2 className="w-5 h-5 animate-spin" />

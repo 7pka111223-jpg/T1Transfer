@@ -5,7 +5,7 @@
 // `notify` shows a toast; `confirmAction` opens a branded AlertDialog and
 // resolves true/false. Mount <NotifyHost /> once, next to <App />.
 
-import { useSyncExternalStore } from 'react'
+import { useRef, useSyncExternalStore } from 'react'
 import { Toaster, toast } from 'sonner'
 import {
   AlertDialog,
@@ -72,6 +72,9 @@ export function NotifyHost() {
     },
     () => pending,
   )
+  const lastReqRef = useRef<ConfirmRequest | null>(null)
+  if (req) lastReqRef.current = req
+  const display = req ?? lastReqRef.current
 
   return (
     <>
@@ -89,9 +92,9 @@ export function NotifyHost() {
       <AlertDialog open={req !== null} onOpenChange={(open) => !open && settle(false)}>
         <AlertDialogContent className="bg-t1-black border border-t1-red/30 rounded-2xl text-t1-cream">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-cinzel font-bold text-t1-cream">{req?.title}</AlertDialogTitle>
-            {req?.description && (
-              <AlertDialogDescription className="text-zinc-400">{req.description}</AlertDialogDescription>
+            <AlertDialogTitle className="font-cinzel font-bold text-t1-cream">{display?.title}</AlertDialogTitle>
+            {display?.description && (
+              <AlertDialogDescription className="text-zinc-400">{display.description}</AlertDialogDescription>
             )}
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -99,17 +102,17 @@ export function NotifyHost() {
               onClick={() => settle(false)}
               className="h-11 rounded-xl border-t1-red/30 bg-transparent text-t1-cream hover:bg-t1-red/10"
             >
-              {req?.cancelLabel ?? 'Cancel'}
+              {display?.cancelLabel ?? 'Cancel'}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => settle(true)}
               className={`h-11 rounded-xl font-cinzel text-white ${
-                req?.destructive
+                display?.destructive
                   ? 'bg-red-600 hover:bg-red-700'
                   : 'bg-gradient-to-r from-t1-red to-t1-dark-red hover:opacity-90'
               }`}
             >
-              {req?.confirmLabel ?? 'Confirm'}
+              {display?.confirmLabel ?? 'Confirm'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

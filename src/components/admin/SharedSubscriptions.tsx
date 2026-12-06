@@ -60,35 +60,45 @@ export function SharedSubscriptions({ admin }: SharedSubscriptionsProps) {
       setPackages(pkgRes.data || [])
       setSharedSubs(subsRes.data || [])
 
-      // Load members per subscription (if mapping table exists)
+      // Batch-load members and ledger usage across all shared subscriptions (eliminates N+1 queries)
+      const subs = subsRes.data || []
+      const subIds = subs.map((s: any) => s.id)
       const membersMap: Record<string, Member[]> = {}
       const usageMap: Record<string, Record<string, number>> = {}
+      for (const id of subIds) {
+        membersMap[id] = []
+        usageMap[id] = {}
+      }
 
-      for (const sub of subsRes.data || []) {
-        const memRes = await supabase
-          .from('shared_subscription_members' as any)
-          .select('member:members(id, member_id, full_name)')
-          .eq('shared_subscription_id', sub.id)
+      if (subIds.length > 0) {
+        const [memRes, usageRes] = await Promise.all([
+          supabase
+            .from('shared_subscription_members' as any)
+            .select('shared_subscription_id, member:members(id, member_id, full_name)')
+            .in('shared_subscription_id', subIds),
+          supabase
+            .from('session_deductions' as any)
+            .select('source_id, member_id, action')
+            .eq('source_type', 'shared')
+            .in('source_id', subIds),
+        ])
+
         if (!memRes.error && memRes.data) {
-          membersMap[sub.id] = memRes.data.map((r: any) => r.member)
-        } else {
-          membersMap[sub.id] = []
+          for (const row of memRes.data as any[]) {
+            if (row.member && membersMap[row.shared_subscription_id]) {
+              membersMap[row.shared_subscription_id].push(row.member)
+            }
+          }
         }
 
-        // Usage from ledger if exists
-        const usageRes = await supabase
-          .from('session_deductions' as any)
-          .select('member_id, action')
-          .eq('source_type', 'shared')
-          .eq('source_id', sub.id)
-        const agg: Record<string, number> = {}
         if (!usageRes.error && usageRes.data) {
           for (const row of usageRes.data as any[]) {
+            const agg = usageMap[row.source_id]
+            if (!agg) continue
             const delta = row.action === 'deduct' ? 1 : -1
             agg[row.member_id] = (agg[row.member_id] || 0) + delta
           }
         }
-        usageMap[sub.id] = agg
       }
 
       setMembers(membersMap)
@@ -479,15 +489,24 @@ export function SharedSubscriptions({ admin }: SharedSubscriptionsProps) {
                     type="number"
                     min={0}
                     value={selectedSub.sessions_remaining}
-                    onChange={async (e) => {
+                    onChange={(e) => {
+                      const newVal = parseInt(e.target.value, 10)
+                      if (isNaN(newVal) || newVal < 0) return
+                      setSharedSubs((prev) =>
+                        prev.map((s) => (s.id === selectedSub.id ? { ...s, sessions_remaining: newVal } : s)),
+                      )
+                    }}
+                    onBlur={async (e) => {
                       const newVal = parseInt(e.target.value, 10)
                       if (isNaN(newVal) || newVal < 0) return
                       const { error } = await supabase
                         .from('shared_subscriptions' as any)
                         .update({ sessions_remaining: newVal })
                         .eq('id', selectedSub.id)
-                      if (!error) await loadAll()
-                      else setError(error.message)
+                      if (error) {
+                        setError(error.message)
+                        await loadAll()
+                      }
                     }}
                     className="h-10 w-32 bg-t1-black border-t1-red/20 text-t1-cream rounded-lg"
                   />
@@ -511,7 +530,14 @@ export function SharedSubscriptions({ admin }: SharedSubscriptionsProps) {
                         <p className="text-sm font-semibold">{m.full_name}</p>
                         <p className="text-xs text-muted-foreground">{m.member_id} • Used: {usageByMember[selectedSub.id]?.[m.id] || 0}</p>
                       </div>
-                      <button onClick={()=>handleRemoveMember(m.id)} className="p-2 rounded-lg hover:bg-white/10"><Trash2 className="w-4 h-4"/></button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveMember(m.id)}
+                        aria-label={`Remove ${m.full_name}`}
+                        className="p-2.5 rounded-lg hover:bg-white/10"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   ))}
                   {(!members[selectedSub.id] || members[selectedSub.id].length===0) && (
