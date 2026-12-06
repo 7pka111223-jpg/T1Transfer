@@ -62,7 +62,7 @@ export function MemberApp({ onSignIn, onSignUp }: MemberAppProps) {
                 TRIPLE ONE
               </h1>
               
-              <p className="text-[10px] sm:text-[11px] font-bold tracking-widest uppercase text-t1-cream/90 leading-tight">
+              <p className="text-[11px] sm:text-xs font-bold tracking-widest uppercase text-t1-cream/90 leading-tight">
                 ONE PLACE, ONE GOAL, ONE FAMILY
               </p>
             </div>

@@ -78,11 +78,11 @@ export function AdminLogin({ onBack, onLogin }: AdminLoginProps) {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
-            <Label className="text-t1-cream flex items-center gap-2">
+            <Label htmlFor="adminlogin-username" className="text-t1-cream flex items-center gap-2">
               <User className="w-4 h-4" />
               Username
             </Label>
-            <Input
+            <Input id="adminlogin-username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="Enter username"
@@ -92,11 +92,11 @@ export function AdminLogin({ onBack, onLogin }: AdminLoginProps) {
           </div>
 
           <div className="space-y-2">
-            <Label className="text-t1-cream flex items-center gap-2">
+            <Label htmlFor="adminlogin-pin" className="text-t1-cream flex items-center gap-2">
               <Lock className="w-4 h-4" />
               PIN
             </Label>
-            <Input
+            <Input id="adminlogin-pin"
               type="password"
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}

@@ -107,7 +107,7 @@
 }
 
 .glass-bar__label {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.1;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -124,7 +124,7 @@
   height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 16px;
   text-align: center;
   color: #fff;

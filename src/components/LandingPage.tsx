@@ -1,5 +1,6 @@
 import { Instagram, MapPin, Phone, Clock, Dumbbell, Users, Trophy, Shield } from 'lucide-react'
 import { useState, useEffect, lazy, Suspense, type ReactNode } from 'react'
+import { notify } from '../lib/notify'
 
 // The ReactDrops effects live in one lazily loaded chunk. Until it arrives (or
 // if it fails to load), the plain logo, background and button below are shown.
@@ -32,7 +33,7 @@ export function LandingPage({ onBookAssessment, onMemberLogin, onAdminLogin }: L
                   document.referrer.includes('android-app://')
     
     if (!isPWA) {
-      alert('Please open the Triple One app in PWA mode (Add to Home Screen) to access this feature.')
+      notify.info('Open Triple One from your Home Screen to use this.', { description: 'Add it with Share → Add to Home Screen, then open it from there.' })
     } else {
       onMemberLogin()
     }
@@ -74,7 +75,7 @@ export function LandingPage({ onBookAssessment, onMemberLogin, onAdminLogin }: L
                 TRIPLE ONE
               </h1>
               
-              <p className="text-[10px] sm:text-[11px] font-bold tracking-widest uppercase text-t1-cream/90 leading-tight">
+              <p className="text-[11px] sm:text-xs font-bold tracking-widest uppercase text-t1-cream/90 leading-tight">
                 ONE PLACE, ONE GOAL, ONE FAMILY
               </p>
             </div>
@@ -127,7 +128,7 @@ export function LandingPage({ onBookAssessment, onMemberLogin, onAdminLogin }: L
           <div className={`flex items-center gap-6 text-zinc-400 text-sm sm:text-base transition-all duration-1000 delay-700 transform ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
             <button 
               onClick={handleInstagramClick}
-              className="flex items-center gap-2 hover:text-t1-red transition-colors group"
+              className="flex items-center gap-2 hover:text-red-400 transition-colors group"
             >
               <Instagram className="w-5 h-5 sm:w-6 sm:h-6 group-hover:scale-110 transition-transform" />
               <span className="font-medium">@tripleonebars</span>
@@ -136,7 +137,7 @@ export function LandingPage({ onBookAssessment, onMemberLogin, onAdminLogin }: L
         </div>
 
         {/* Footer */}
-        <div className={`mt-8 space-y-4 text-center text-xs sm:text-sm text-zinc-500 transition-all duration-1000 delay-900 transform ${isVisible ? 'opacity-100' : 'opacity-0'}`}>
+        <div className={`mt-8 space-y-4 text-center text-xs sm:text-sm text-zinc-400 transition-all duration-1000 delay-900 transform ${isVisible ? 'opacity-100' : 'opacity-0'}`}>
           <div className="flex items-center justify-center gap-4 sm:gap-6 flex-wrap">
             <div className="flex items-center gap-1.5 hover:text-zinc-400 transition-colors">
               <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -155,7 +156,7 @@ export function LandingPage({ onBookAssessment, onMemberLogin, onAdminLogin }: L
           <div className="flex items-center justify-center gap-4">
             <button 
               onClick={onAdminLogin}
-              className="flex items-center gap-1.5 text-zinc-600 hover:text-t1-red transition-colors group"
+              className="flex items-center gap-1.5 text-zinc-400 hover:text-red-400 transition-colors group"
             >
               <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:scale-110 transition-transform" />
               <span>Admin Login</span>
