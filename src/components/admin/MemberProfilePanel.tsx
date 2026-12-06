@@ -52,7 +52,11 @@ type MemberProfilePanelProps = {
   onBack: () => void
 }
 
-export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfilePanelProps) {
+export function MemberProfilePanel({ member: memberProp, adminToken, onBack }: MemberProfilePanelProps) {
+  const [member, setMember] = useState<Member>(memberProp)
+  useEffect(() => {
+    setMember(memberProp)
+  }, [memberProp])
   const [currentPage, setCurrentPage] = useState<Page>('overview')
   const [payments, setPayments] = useState<ManualPayment[]>([])
   const [prs, setPrs] = useState<PersonalRecord[]>([])
@@ -203,7 +207,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
       if (error) throw error
       if (data?.error) throw new Error(data.error)
       notify.success(`PIN reset for ${member.full_name}.`, { description: 'They activate their account again on next login.' })
-      member.status = 'pending'
+      setMember(prev => ({ ...prev, status: 'pending' }))
     } catch (err) {
       setSaveError('Failed to reset PIN')
       console.error('Reset PIN error:', err)
@@ -247,7 +251,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
         .eq('id', member.id)
 
       if (error) throw error
-      member.medical_notes = medicalNotes || null
+      setMember(prev => ({ ...prev, medical_notes: medicalNotes || null }))
       setEditingMedical(false)
     } catch (err) {
       setSaveError('Failed to save medical notes')
@@ -271,7 +275,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
         .eq('id', member.id)
 
       if (error) throw error
-      member.emergency_contact = JSON.stringify(emergencyForm)
+      setMember(prev => ({ ...prev, emergency_contact: JSON.stringify(emergencyForm) }))
       setEditingEmergency(false)
     } catch (err) {
       setSaveError('Failed to save emergency contact')
@@ -298,7 +302,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
 
       if (error) throw error
       setCurrentLoyaltyPoints(newTotal)
-      member.loyalty_points = newTotal
+      setMember(prev => ({ ...prev, loyalty_points: newTotal }))
       setShowLoyaltyInput(false)
       setLoyaltyPointsToAdd('')
     } catch (err) {
@@ -323,7 +327,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
         .eq('id', member.id)
 
       if (error) throw error
-      member.level = selectedLevel
+      setMember(prev => ({ ...prev, level: selectedLevel }))
       setEditingLevel(false)
     } catch (err) {
       setSaveError('Failed to update level')
@@ -347,7 +351,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
         .eq('id', member.id)
 
       if (error) throw error
-      member.branch_id = selectedBranch
+      setMember(prev => ({ ...prev, branch_id: selectedBranch }))
       setEditingBranch(false)
     } catch (err) {
       setSaveError('Failed to update branch')

@@ -156,13 +156,10 @@ export function WorkoutTracking({ memberId }: WorkoutTrackingProps) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xl sm:text-2xl font-cinzel font-black text-gradient-t1 tracking-tight drop-shadow">Workout Tracking</h2>
+        <h3 className="text-lg sm:text-xl font-cinzel font-bold text-t1-cream tracking-tight">Personal Records</h3>
         <Button
           onClick={() => setShowAddModal(true)}
-          className="relative bg-gradient-t1 text-white rounded-xl font-cinzel text-sm h-8 px-4 shadow hover:scale-[1.04] active:scale-100 transition-all border border-t1-gold animate-pulse hover:animate-none"
-          style={{
-            boxShadow: '0 0 20px rgba(212, 175, 55, 0.6), 0 0 40px rgba(212, 175, 55, 0.3)'
-          }}
+          className="relative bg-gradient-t1 text-white rounded-xl font-cinzel text-sm h-10 px-4 shadow hover:opacity-95 active:scale-[0.98] transition-all border border-t1-gold/70"
         >
           <Plus className="w-4 h-4 mr-1" /> Log PR
         </Button>
