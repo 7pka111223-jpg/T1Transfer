@@ -156,7 +156,12 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
     const grouped: Record<string, PersonalRecord> = {}
     prs.forEach(pr => {
       const movementName = pr.movement?.name || 'Unknown'
-      if (!grouped[movementName] || new Date(pr.recorded_at) > new Date(grouped[movementName].recorded_at)) {
+      const current = grouped[movementName]
+      if (
+        !current ||
+        pr.value > current.value ||
+        (pr.value === current.value && new Date(pr.recorded_at) > new Date(current.recorded_at))
+      ) {
         grouped[movementName] = pr
       }
     })
@@ -165,7 +170,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
 
   const handleWhatsApp = () => {
     const phone = member.phone.replace(/\D/g, '')
-    window.open(`https://wa.me/${phone}`, '_blank')
+    window.open(`https://wa.me/${phone}`, '_blank', 'noopener,noreferrer')
   }
 
   // Send WhatsApp welcome message with username and activation steps
@@ -179,7 +184,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
     const memberId = member.member_id
     const message = `Welcome to TripleOne, ${name}!\n\nYour username: *${memberId}*\n\nTo activate your account:\n1. Visit https://tripleonebars.com and add it to your Homescreen as a web app.\n2. Open the app from your Homescreen, tap \"Activate Account\".\n3. Enter your username and phone number, then create your 4-digit PIN.\n4. Use your member ID and PIN to log in.\n\n*If you need any help, just reply to this message. We’re here for you!*`
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
-    window.open(url, '_blank')
+    window.open(url, '_blank', 'noopener,noreferrer')
   }
 
   const handleCall = () => {
@@ -698,6 +703,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
               </div>
               <button
                 onClick={() => setEditingLevel(true)}
+                aria-label="Edit level"
                 className="p-2 rounded-lg hover:bg-white/10 transition-colors"
               >
                 <Edit2 className="w-4 h-4" />
@@ -760,11 +766,14 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <span className="px-3 py-1 rounded-full text-xs font-semibold bg-gradient-to-r from-amber-600 to-amber-700 text-white">
-                  {member.branch_id || '1st Settlement'}
+                  {branches.find(b => b.id === (selectedBranch || member.branch_id))?.name ||
+                    branches.find(b => b.name === (selectedBranch || member.branch_id))?.name ||
+                    '1st Settlement'}
                 </span>
               </div>
               <button
                 onClick={() => setEditingBranch(true)}
+                aria-label="Edit branch"
                 className="p-2 rounded-lg hover:bg-white/10 transition-colors"
               >
                 <Edit2 className="w-4 h-4" />
@@ -1006,9 +1015,9 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                 ))}
               </div>
               {payments.length > 3 && (
-                <button className="text-xs text-red-400 hover:text-t1-gold mt-2 transition-colors">
+                <span className="inline-block text-xs text-red-400 group-hover:text-t1-gold mt-2 transition-colors">
                   View All ({payments.length})
-                </button>
+                </span>
               )}
             </button>
 
@@ -1034,9 +1043,9 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                 ))}
               </div>
               {prs.length > 0 && (
-                <button className="text-xs text-red-400 hover:text-t1-gold mt-2 transition-colors">
+                <span className="inline-block text-xs text-red-400 group-hover:text-t1-gold mt-2 transition-colors">
                   View All ({prs.length})
-                </button>
+                </span>
               )}
             </button>
 
@@ -1052,6 +1061,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                 {!editingMedical && (
                   <button
                     onClick={() => setEditingMedical(true)}
+                    aria-label="Edit medical notes"
                     className="p-2 rounded-lg hover:bg-white/10 transition-colors"
                   >
                     <Edit2 className="w-4 h-4" />
@@ -1120,6 +1130,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                 {!editingEmergency && (
                   <button
                     onClick={() => setEditingEmergency(true)}
+                    aria-label="Edit emergency contact"
                     className="p-2 rounded-lg hover:bg-white/10 transition-colors"
                   >
                     <Edit2 className="w-4 h-4" />
@@ -1128,7 +1139,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
               </div>
 
               {saveError && editingEmergency && (
-                <div className="mb-3 text-xs text-red-400 bg-red-500/20 border border-red-500/30 rounded-lg p-2">
+                <div role="alert" className="mb-3 text-xs text-red-400 bg-red-500/20 border border-red-500/30 rounded-lg p-2">
                   {saveError}
                 </div>
               )}

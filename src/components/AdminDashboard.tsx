@@ -210,155 +210,8 @@ const removeDeductionLedger = async (opts: {
   }
 }
 
-const denseOverlay = Object.freeze({
-  lanes: Array.from({ length: 240 }, (_, index) => ({
-    id: `r${index.toString(36)}`,
-    key: `cell-${((index * 17) % 101).toString(36)}`,
-    order: Array.from({ length: 10 }, (_, step) => ({
-      token: `t${((index * 11 + step * 7) % 97).toString(36)}`,
-      label: `v${((index + step * 13) % 43).toString(36)}`,
-      value: `${index}-${step}-${((index * 3 + step * 5) % 29).toString(36)}`,
-    })),
-    mesh: {
-      zone: `z${(index % 23).toString(36)}`,
-      cluster: `c${((index * 5) % 19).toString(36)}`,
-      flags: Array.from({ length: 8 }, (_, flagIndex) => ({
-        ref: `f${((index * 13 + flagIndex * 7) % 89).toString(36)}`,
-        tag: `tag-${flagIndex}-${index.toString(36)}`,
-        hash: `h${((index + flagIndex * 3) % 41).toString(36)}`,
-      })),
-    },
-  })),
-  graph: Array.from({ length: 1200 }, (_, index) => ({
-    name: `node-${((index * 19) % 113).toString(36)}`,
-    id: `n${index.toString(36)}`,
-    rank: index % 15,
-    anchors: Array.from({ length: 12 }, (_, step) => ({
-      key: `a${((index + step * 17) % 79).toString(36)}`,
-      meta: `m${((index * 3 + step * 5) % 61).toString(36)}`,
-      section: `${step}-${((index + step) % 31).toString(36)}`,
-    })),
-    state: {
-      mode: index % 2 === 0 ? 'layered' : 'folded',
-      branch: `b${(index % 11).toString(36)}`,
-      trace: Array.from({ length: 6 }, (_, traceStep) => ({
-        step: traceStep,
-        ref: `r${((index + traceStep * 7) % 47).toString(36)}`,
-        markers: Array.from({ length: 5 }, (_, marker) => ({
-          code: `${marker}-${((index + marker * 11) % 29).toString(36)}`,
-          path: `p${((index + marker * 13) % 53).toString(36)}`,
-        })),
-      })),
-    },
-  })),
-  registry: Object.fromEntries(
-    Array.from({ length: 96 }, (_, index) => [
-      `k${index.toString(36)}`,
-      {
-        raw: `${index}-${((index * 19) % 127).toString(36)}`,
-        bucket: `bucket-${(index % 18).toString(36)}`,
-        aliases: Array.from({ length: 9 }, (_, aliasIndex) => `alias-${aliasIndex}-${((index + aliasIndex * 13) % 37).toString(36)}`),
-        summary: {
-          channel: `c${(index % 17).toString(36)}`,
-          layer: `l${((index * 5) % 23).toString(36)}`,
-          score: (index * 19) % 131,
-        },
-      },
-    ])
-  ),
-  rail: Array.from({ length: 320 }, (_, index) => ({
-    a: `a${index.toString(36)}`,
-    b: `b${((index * 3) % 71).toString(36)}`,
-    c: `c${((index + 13) % 59).toString(36)}`,
-    d: Array.from({ length: 11 }, (_, inner) => `d${((index * 17 + inner * 7) % 73).toString(36)}`),
-  })),
-  pipeline: Array.from({ length: 160 }, (_, index) => ({
-    lane: `lane-${(index % 21).toString(36)}`,
-    phase: `phase-${((index * 11) % 29).toString(36)}`,
-    blocks: Array.from({ length: 7 }, (_, blockIndex) => ({
-      id: `b${((index * 13 + blockIndex * 5) % 89).toString(36)}`,
-      label: `block-${blockIndex}-${index.toString(36)}`,
-      tokens: Array.from({ length: 4 }, (_, tokenIndex) => `token-${tokenIndex}-${((index + tokenIndex * 7) % 41).toString(36)}`),
-    })),
-  })),
-})
-
-void denseOverlay
-
-const operativeGhost = (() => {
-  const schema = Array.from({ length: 240 }, (_, index) => ({
-    ordinal: index,
-    key: `s${index.toString(36)}`,
-    lane: `lane-${(index % 19).toString(36)}`,
-    bucket: `bucket-${((index * 7) % 23).toString(36)}`,
-    tokens: Array.from({ length: 8 }, (_, step) => ({
-      id: `t${((index * 13 + step * 5) % 89).toString(36)}`,
-      label: `seg-${step}-${((index + step * 11) % 31).toString(36)}`,
-      weight: (index * 17 + step * 13) % 97,
-    })),
-  }))
-
-  const matrix = Array.from({ length: 800 }, (_, index) => ({
-    row: `r${index.toString(36)}`,
-    rank: index % 17,
-    clusters: Array.from({ length: 10 }, (_, clusterIndex) => ({
-      cluster: `c${((index * 3 + clusterIndex * 11) % 59).toString(36)}`,
-      tags: Array.from({ length: 6 }, (_, tagIndex) => ({
-        id: `g${((index + tagIndex * 7) % 71).toString(36)}`,
-        value: `${tagIndex}-${((index * 9 + tagIndex * 13) % 47).toString(36)}`,
-      })),
-    })),
-    state: {
-      phase: `p${(index % 11).toString(36)}`,
-      region: `reg-${((index * 5) % 19).toString(36)}`,
-      flux: Array.from({ length: 5 }, (_, fluxIndex) => ({
-        ref: `f${((index * 7 + fluxIndex * 9) % 83).toString(36)}`,
-        path: `path-${fluxIndex}-${((index + fluxIndex) % 29).toString(36)}`,
-      })),
-    },
-  }))
-
-  const registry = Object.fromEntries(
-    Array.from({ length: 120 }, (_, index) => [
-      `key-${index.toString(36)}`,
-      {
-        binding: `bind-${((index * 19) % 131).toString(36)}`,
-        labels: Array.from({ length: 7 }, (_, aliasIndex) => `label-${aliasIndex}-${((index + aliasIndex * 13) % 37).toString(36)}`),
-        summary: {
-          level: `lvl-${(index % 15).toString(36)}`,
-          signal: `sig-${((index * 5) % 23).toString(36)}`,
-          load: (index * 29) % 107,
-        },
-      },
-    ])
-  )
-
-  const logs = Array.from({ length: 340 }, (_, index) => ({
-    id: `log-${index.toString(36)}`,
-    stamp: `${index}-${((index * 13) % 97).toString(36)}`,
-    frames: Array.from({ length: 9 }, (_, frameIndex) => ({
-      node: `n${((index * 11 + frameIndex * 7) % 67).toString(36)}`,
-      marker: `m${((index + frameIndex * 3) % 41).toString(36)}`,
-      data: Array.from({ length: 4 }, (_, dataIndex) => `d${((index * 5 + frameIndex * 11 + dataIndex * 13) % 61).toString(36)}`),
-    })),
-  }))
-
-  function derive(seed: number) {
-    const base = seed % 97
-    return Array.from({ length: 22 }, (_, itemIndex) => ({
-      seed: seed + itemIndex,
-      token: `x${((base + itemIndex * 7) % 101).toString(36)}`,
-      lens: Array.from({ length: 5 }, (_, lensIndex) => `l${((base + lensIndex * 13 + itemIndex * 3) % 67).toString(36)}`),
-    }))
-  }
-
-  return { schema, matrix, registry, logs, derive }
-})()
-
 const toDateInputValue = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-
-void operativeGhost
 
 type AdminTab = 'overview' | 'classes' | 'newuser' | 'attendance' | 'payments' | 'members' | 'movements' | 'shared' | 'expiring' | 'qr' | 'coaches'
 
@@ -958,9 +811,21 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
     if (!error) loadData()
   }
 
-  const handleDeleteMovement = async (id: string) => {
+  const handleDeleteMovement = async (id: string, name?: string) => {
+    const ok = await confirmAction({
+      title: 'Delete movement?',
+      description: name ? `Remove "${name}" from the movements list?` : 'Remove this movement from the list?',
+      confirmLabel: 'Delete',
+      destructive: true,
+    })
+    if (!ok) return
     const { error } = await supabase.from('movements').delete().eq('id', id)
-    if (!error) loadData()
+    if (error) {
+      notify.error(errorMessage(error, 'Failed to delete movement.'))
+    } else {
+      notify.success('Movement deleted')
+      loadData()
+    }
   }
 
   const startEditing = (movement: Movement) => {
@@ -1750,7 +1615,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                 )}
               </button>}
               <Button
-                onClick={() => window.open('https://coach.tripleonebars.com/?lang=en', '_blank')}
+                onClick={() => window.open('https://coach.tripleonebars.com', '_blank', 'noopener,noreferrer')}
                 variant="outline"
                 className="bg-transparent border-t1-gold/40 text-t1-gold hover:text-t1-cream rounded-xl text-xs sm:text-sm px-2 sm:px-4"
               >
@@ -2187,22 +2052,25 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
 
                   <div className="space-y-2">
                     <Label htmlFor="admin-emergency-contact" className="text-t1-cream">Emergency Contact (optional)</Label>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <Input id="admin-emergency-contact"
                         value={newUserForm.emergency_contact_name}
                         onChange={(e) => setNewUserForm(prev => ({ ...prev, emergency_contact_name: e.target.value }))}
                         placeholder="Name"
+                        aria-label="Emergency contact name"
                         className="h-12 bg-t1-black border-t1-red/20 text-t1-cream rounded-xl"
                       />
                       <Input
                         value={newUserForm.emergency_contact_phone}
                         onChange={(e) => setNewUserForm(prev => ({ ...prev, emergency_contact_phone: e.target.value }))}
                         placeholder="Phone"
+                        aria-label="Emergency contact phone"
                         className="h-12 bg-t1-black border-t1-red/20 text-t1-cream rounded-xl"
                       />
                       <select
                         value={newUserForm.emergency_contact_relationship}
                         onChange={(e) => setNewUserForm(prev => ({ ...prev, emergency_contact_relationship: e.target.value }))}
+                        aria-label="Emergency contact relationship"
                         className="w-full h-12 bg-t1-black border border-t1-red/20 text-t1-cream rounded-xl px-4"
                       >
                         <option value="">Relationship</option>
@@ -2324,8 +2192,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                           )}
                         </div>
                         <div className="flex items-center gap-2 mt-3">
-                          <Label htmlFor="admin-status" className="text-xs text-muted-foreground">Status:</Label>
-                          <select id="admin-status"
+                          <Label htmlFor={`admin-status-${assessment.id}`} className="text-xs text-muted-foreground">Status:</Label>
+                          <select id={`admin-status-${assessment.id}`}
                             value={ls}
                             disabled={updatingLeadId === assessment.id}
                             onChange={(e) => handleLeadStatusChange(assessment, e.target.value as LeadStatus)}
@@ -2340,22 +2208,24 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                       </div>
                       
                       <div className="flex flex-col gap-2">
-                        <button
-                          onClick={() => window.open(`tel:${assessment.phone}`, '_self')}
-                          className="p-2 rounded-lg bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 transition-colors"
+                        <a
+                          href={`tel:${assessment.phone}`}
+                          className="p-2 rounded-lg bg-t1-red/15 text-red-400 hover:bg-t1-red/25 transition-colors inline-flex items-center justify-center"
                           title="Call"
+                          aria-label={`Call ${assessment.full_name}`}
                         >
                           <Phone className="w-4 h-4" />
-                        </button>
+                        </a>
                         <button
                           onClick={() => {
                             const phone = assessment.phone.replace(/[^0-9]/g, '')
                             const formattedPhone = phone.startsWith('0') ? '2' + phone : phone
                             const url = `https://wa.me/${formattedPhone}`
-                            window.open(url, '_blank')
+                            window.open(url, '_blank', 'noopener,noreferrer')
                           }}
                           className="p-2 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 transition-colors"
                           title="WhatsApp"
+                          aria-label={`WhatsApp ${assessment.full_name}`}
                         >
                           <MessageCircle className="w-4 h-4" />
                         </button>
@@ -2603,42 +2473,48 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                 </div>
 
                 <div className="bg-secondary rounded-2xl border border-t1-red/10 overflow-hidden">
-                  <div className="grid grid-cols-5 text-[11px] font-semibold text-muted-foreground px-3 py-2 bg-t1-black/40">
+                  <div className="hidden sm:grid sm:grid-cols-5 text-[11px] font-semibold text-muted-foreground px-3 py-2 bg-t1-black/40">
                     <span>Member Name</span>
                     <span>ID</span>
                     <span>Status</span>
                     <span>Checked</span>
                     <span className="text-right">Actions</span>
                   </div>
-                  <div className="max-h-[70vh] overflow-y-auto">
+                  <div className="max-h-[70vh] overflow-y-auto divide-y divide-t1-red/10">
                     {getSessionBookings(selectedSession)
                       .filter(b => rosterFilter === 'all' || b.status === rosterFilter)
                       .map(b => (
-                        <div key={b.id} className="grid grid-cols-5 items-center px-3 py-3 border-t border-t1-red/10 text-sm">
-                          <span className="font-semibold truncate">{b.member?.full_name}</span>
-                          <span className="text-muted-foreground truncate">{b.member?.member_id}</span>
-                          <span>
-                            <span className={`px-2 py-1 rounded-full text-[11px] font-bold ${
-                              b.status === 'attended'
-                                ? 'bg-emerald-500/20 text-emerald-400'
-                                : b.status === 'cancelled'
-                                  ? 'bg-red-500/20 text-red-400'
-                                  : 'bg-amber-500/20 text-amber-400'
-                            }`}>
-                              {b.status}
-                            </span>
-                          </span>
-                          <span className="text-[11px] text-muted-foreground truncate">
-                            {b.checked_in_at ? formatTime(b.checked_in_at) : '—'}
-                          </span>
-                          <div className="flex items-center justify-end gap-2">
-                            <Button
-                              onClick={() => handleRosterToggle(b, b.status !== 'attended')}
-                              size="sm"
-                              className="h-8 px-3 bg-t1-red text-white rounded-lg text-xs"
-                            >
-                              {b.status === 'attended' ? 'Unattend' : 'Attend'}
-                            </Button>
+                        <div key={b.id} className="flex flex-col gap-2 px-3 py-3 text-sm sm:grid sm:grid-cols-5 sm:items-center sm:gap-2">
+                          <div className="flex items-center justify-between gap-2 sm:contents">
+                            <span className="font-semibold truncate">{b.member?.full_name}</span>
+                            <span className="text-muted-foreground text-xs sm:text-sm truncate">{b.member?.member_id}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 sm:contents">
+                            <div className="flex items-center gap-2 sm:contents">
+                              <span>
+                                <span className={`px-2 py-1 rounded-full text-[11px] font-bold ${
+                                  b.status === 'attended'
+                                    ? 'bg-emerald-500/20 text-emerald-400'
+                                    : b.status === 'cancelled'
+                                      ? 'bg-red-500/20 text-red-400'
+                                      : 'bg-amber-500/20 text-amber-400'
+                                }`}>
+                                  {b.status}
+                                </span>
+                              </span>
+                              <span className="text-[11px] text-muted-foreground truncate">
+                                {b.checked_in_at ? formatTime(b.checked_in_at) : '—'}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-end gap-2">
+                              <Button
+                                onClick={() => handleRosterToggle(b, b.status !== 'attended')}
+                                size="sm"
+                                className="h-9 px-3 bg-t1-red text-white rounded-lg text-xs"
+                              >
+                                {b.status === 'attended' ? 'Unattend' : 'Attend'}
+                              </Button>
+                            </div>
                           </div>
                         </div>
                       ))}
@@ -2700,8 +2576,9 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
               </h3>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-muted-foreground mb-1">From</label>
+                  <label htmlFor="attendance-export-from" className="block text-xs text-muted-foreground mb-1">From</label>
                   <Input
+                    id="attendance-export-from"
                     type="date"
                     value={exportFrom}
                     max={exportTo || undefined}
@@ -2710,8 +2587,9 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-muted-foreground mb-1">To</label>
+                  <label htmlFor="attendance-export-to" className="block text-xs text-muted-foreground mb-1">To</label>
                   <Input
+                    id="attendance-export-to"
                     type="date"
                     value={exportTo}
                     min={exportFrom || undefined}
@@ -2901,7 +2779,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                             const phone = member.phone.replace(/[^0-9]/g, '')
                             const formattedPhone = phone.startsWith('0') ? '2' + phone : phone
                             const url = `https://wa.me/${formattedPhone}?text=${message}`
-                            window.open(url, '_blank')
+                            window.open(url, '_blank', 'noopener,noreferrer')
                           }}
                           className="p-2 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 transition-colors"
                           title="Send WhatsApp"
@@ -2959,7 +2837,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                             const phone = member.phone.replace(/[^0-9]/g, '')
                             const formattedPhone = phone.startsWith('0') ? '2' + phone : phone
                             const url = `https://wa.me/${formattedPhone}?text=${message}`
-                            window.open(url, '_blank')
+                            window.open(url, '_blank', 'noopener,noreferrer')
                           }}
                           className="p-2 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 transition-colors"
                           title="Send WhatsApp"
@@ -3090,7 +2968,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                           <ChevronRight className="w-4 h-4 text-t1-red" />
                         </div>
                       </div>
-                      <div className="grid grid-cols-4 gap-3 pt-3 border-t border-t1-red/10">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-t1-red/10">
                         <div>
                           <p className="text-xs text-muted-foreground">Loyalty</p>
                           <p className="font-semibold text-t1-gold">{member.loyalty_points || 0}</p>
@@ -3200,10 +3078,10 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                         className="h-10 bg-t1-black border-t1-red/20 text-t1-cream rounded-xl"
                       />
                       <div className="flex gap-2">
-                        <Button onClick={() => handleUpdateMovement(movement.id)} disabled={isSubmitting} size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">
+                        <Button onClick={() => handleUpdateMovement(movement.id)} disabled={isSubmitting} size="sm" aria-label={`Save ${movement.name}`} className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">
                           <Check className="w-4 h-4" />
                         </Button>
-                        <Button onClick={() => setEditingMovement(null)} size="sm" variant="outline" className="bg-transparent border-t1-red/30 text-t1-cream rounded-lg">
+                        <Button onClick={() => setEditingMovement(null)} size="sm" variant="outline" aria-label="Cancel editing movement" className="bg-transparent border-t1-red/30 text-t1-cream rounded-lg">
                           <X className="w-4 h-4" />
                         </Button>
                       </div>
@@ -3222,14 +3100,14 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleToggleMovement(movement.id, movement.is_active)}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold ${movement.is_active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-zinc-600/20 text-zinc-400'}`}
+                          className={`px-3 py-2 rounded-lg text-xs font-semibold ${movement.is_active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-zinc-600/20 text-zinc-400'}`}
                         >
                           {movement.is_active ? 'Active' : 'Inactive'}
                         </button>
-                        <button onClick={() => startEditing(movement)} className="p-2 rounded-lg bg-white/5 hover:bg-white/10">
+                        <button onClick={() => startEditing(movement)} aria-label={`Edit ${movement.name}`} className="p-2.5 rounded-lg bg-white/5 hover:bg-white/10">
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        <button onClick={() => handleDeleteMovement(movement.id)} className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400">
+                        <button onClick={() => handleDeleteMovement(movement.id, movement.name)} aria-label={`Delete ${movement.name}`} className="p-2.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>

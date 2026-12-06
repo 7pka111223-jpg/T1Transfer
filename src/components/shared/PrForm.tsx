@@ -89,7 +89,7 @@ export function PrForm({ memberId, movements, onSubmit, onCancel }: PrFormProps)
         </button>
       </div>
 
-      {error && <div className="text-xs text-red-400 bg-red-500/20 border border-red-500/30 rounded-lg p-3">{error}</div>}
+      {error && <div role="alert" className="text-xs text-red-400 bg-red-500/20 border border-red-500/30 rounded-lg p-3">{error}</div>}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">

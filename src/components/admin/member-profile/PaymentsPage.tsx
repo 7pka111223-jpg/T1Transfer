@@ -58,18 +58,18 @@ export function PaymentsPage({ member, payments, onBack }: PaymentsPageProps) {
 
         {/* Summary Card */}
         <div className="bg-secondary rounded-2xl p-6 border border-t1-red/10">
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <p className="text-sm text-muted-foreground">Total Payments</p>
-              <p className="text-3xl font-cinzel font-bold text-emerald-400">{payments.length}</p>
+              <p className="text-2xl sm:text-3xl font-cinzel font-bold text-emerald-400">{payments.length}</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Total Amount</p>
-              <p className="text-3xl font-cinzel font-bold text-t1-gold">{totalAmount} EGP</p>
+              <p className="text-2xl sm:text-3xl font-cinzel font-bold text-t1-gold">{totalAmount} EGP</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Average Payment</p>
-              <p className="text-3xl font-cinzel font-bold">
+              <p className="text-2xl sm:text-3xl font-cinzel font-bold">
                 {payments.length > 0 ? Math.round(totalAmount / payments.length) : 0} EGP
               </p>
             </div>
@@ -86,8 +86,8 @@ export function PaymentsPage({ member, payments, onBack }: PaymentsPageProps) {
               >
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-lg bg-emerald-500/20 flex items-center justify-center">
-                      <span className="text-lg font-semibold text-emerald-400">₹</span>
+                    <div className="w-12 h-12 rounded-lg bg-emerald-500/20 flex items-center justify-center shrink-0">
+                      <span className="text-xs font-cinzel font-bold text-emerald-400">EGP</span>
                     </div>
                     <div>
                       <p className="font-semibold capitalize">{payment.payment_type}</p>

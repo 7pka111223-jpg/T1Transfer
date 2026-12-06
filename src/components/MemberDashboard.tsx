@@ -25,7 +25,6 @@ import { Button } from './ui/button'
 import { GlassTabBar } from './ui/GlassTabBar'
 import { supabase } from '../lib/supabase'
 import { MemberData } from './MemberLogin'
-import { QrScannerView } from './QrScanner'
 import {
   getSubscriptionStatus,
   GYM_WHATSAPP,
@@ -38,8 +37,9 @@ import {
 } from '../lib/gym'
 import { notify, errorMessage } from '../lib/notify'
 
-// The Progress tab (PR charts and forms) loads on first visit.
+// Heavy tabs and camera scanner load on demand.
 const WorkoutTracking = lazy(() => import('./WorkoutTracking').then(m => ({ default: m.WorkoutTracking })))
+const QrScannerView = lazy(() => import('./QrScanner').then(m => ({ default: m.QrScannerView })))
 
 type MemberDashboardProps = {
   member: MemberData
@@ -153,8 +153,10 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
   // scans/callbacks are ignored) and one per deep-link payload.
   const checkInInFlightRef = useRef(false)
   const handledPayloadRef = useRef<string | null>(null)
+  const mainScrollRef = useRef<HTMLElement | null>(null)
 
   const resetScroll = () => {
+    mainScrollRef.current?.scrollTo({ top: 0, left: 0, behavior: 'auto' })
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
     document.documentElement.scrollTop = 0
     document.body.scrollTop = 0
@@ -402,32 +404,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
         ? (sessionsRemaining / totalSessions) * 100
         : Math.max(0, (daysRemaining / totalDays) * 100)
 
-      // Only animate if we haven't already animated to the target
-      if (Math.abs(animatedProgress - targetPercent) > 1) {
-        // Smooth animation using requestAnimationFrame
-        const duration = 3000 // 3 seconds for smoother effect
-        const startTime = Date.now()
-        const startProgress = 100
-
-        const animate = () => {
-          const elapsed = Date.now() - startTime
-          const progress = Math.min(elapsed / duration, 1)
-
-          // Easing function for smooth animation (ease-out cubic)
-          const easedProgress = 1 - Math.pow(1 - progress, 3)
-          const currentProgress = startProgress - (startProgress - targetPercent) * easedProgress
-
-          setAnimatedProgress(currentProgress)
-
-          if (progress < 1) {
-            requestAnimationFrame(animate)
-          } else {
-            setAnimatedProgress(targetPercent)
-          }
-        }
-
-        requestAnimationFrame(animate)
-      }
+      setAnimatedProgress(Math.max(0, Math.min(100, targetPercent)))
     }
   }, [subscription, sharedSubscription])
 
@@ -1117,7 +1094,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
   }
 
   return (
-    <main id="main-content" className="h-screen bg-t1-black text-t1-cream overflow-y-auto glass-bar-spacer">
+    <main ref={mainScrollRef} id="main-content" className="h-screen bg-t1-black text-t1-cream overflow-y-auto glass-bar-spacer">
       {activeTab !== 'profile' && (
         <div className="sticky top-0 z-40 bg-black/90 backdrop-blur-xl border-b border-white/5 shadow-lg shadow-black/40" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="max-w-md mx-auto px-4 sm:px-6 py-4 sm:py-5">
@@ -1156,7 +1133,18 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
       )}
 
       {showAttendModal && (
-        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6">
+        <div
+          className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="checkin-dialog-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && checkInState !== 'checking') closeAttendModal()
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && checkInState !== 'checking') closeAttendModal()
+          }}
+        >
           <div className="bg-t1-black border border-t1-red/30 rounded-2xl w-full max-w-sm overflow-hidden">
             {checkInState === 'idle' && !showScanner && (
               <>
@@ -1164,7 +1152,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
                   <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-t1-red to-t1-dark-red flex items-center justify-center mb-4">
                     <QrCode className="w-10 h-10" />
                   </div>
-                  <h3 className="text-xl font-cinzel font-bold mb-2">Ready to Check In?</h3>
+                  <h3 id="checkin-dialog-title" className="text-xl font-cinzel font-bold mb-2">Ready to Check In?</h3>
                   <p className="text-muted-foreground text-sm">
                     Scan the QR code shown at the gym to record your attendance
                   </p>
@@ -1201,7 +1189,9 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
                   <p className="text-muted-foreground text-xs text-center mb-4">
                     Hold your phone up to the screen at reception
                   </p>
-                  <QrScannerView onDecode={handleQrCheckIn} />
+                  <Suspense fallback={<div className="h-64 flex items-center justify-center text-sm text-muted-foreground">Starting camera…</div>}>
+                    <QrScannerView onDecode={handleQrCheckIn} />
+                  </Suspense>
                 </div>
                 <div className="p-6 pt-0">
                   <Button
@@ -1315,9 +1305,9 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
                 const phoneNumber = GYM_WHATSAPP
                 const message = 'Hi, I would like to renew my subscription.'
                 const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`
-                window.open(whatsappUrl, '_self')
+                window.open(whatsappUrl, '_blank', 'noopener,noreferrer')
               }}
-              className="bg-amber-500 text-black rounded-lg text-xs h-8 px-3 font-cinzel hover:bg-amber-400"
+              className="bg-amber-500 text-black rounded-lg text-xs h-9 px-3 font-cinzel hover:bg-amber-400"
             >
               Renew
             </Button>
@@ -1342,9 +1332,9 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
                 const phoneNumber = GYM_WHATSAPP
                 const message = 'Hi, I would like to renew my subscription.'
                 const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`
-                window.open(whatsappUrl, '_self')
+                window.open(whatsappUrl, '_blank', 'noopener,noreferrer')
               }}
-              className="bg-t1-red text-white rounded-lg text-xs h-8 px-3 font-cinzel hover:bg-red-600"
+              className="bg-t1-red text-white rounded-lg text-xs h-9 px-3 font-cinzel hover:bg-red-600"
             >
               Renew Now
             </Button>
@@ -1404,7 +1394,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
                     : Math.max(0, (daysRemaining / totalDays) * 100)
                   
                   return (
-                    <div className={`relative backdrop-blur-sm rounded-2xl p-10 shadow-lg overflow-hidden transition-colors ${
+                    <div className={`relative backdrop-blur-sm rounded-2xl p-6 sm:p-10 shadow-lg overflow-hidden transition-colors ${
                       isExpired 
                         ? 'bg-red-950/40 border border-red-900/50' 
                         : 'bg-zinc-900/60 border border-zinc-800/50'
@@ -1429,7 +1419,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
                       
                       <div className="relative z-10 space-y-4">
                         <div>
-                          <h3 className="font-cinzel font-black text-5xl leading-snug text-t1-gold block pt-2 pb-1">{activeSub.package?.name || (isSessionBased ? 'Session Package' : 'Unlimited Plan')}</h3>
+                          <h3 className="font-cinzel font-black text-3xl sm:text-5xl leading-snug text-t1-gold block pt-2 pb-1 break-words">{activeSub.package?.name || (isSessionBased ? 'Session Package' : 'Unlimited Plan')}</h3>
                           <p className="text-base font-semibold text-zinc-400 mt-4">
                             {isSessionBased ? `${sessionsRemaining} sessions left` : `${daysRemaining} days left`}
                           </p>
@@ -1437,7 +1427,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
                         <div className="space-y-2">
                           <div className="w-full h-2 bg-zinc-800/80 rounded-full overflow-hidden border border-zinc-700/50">
                             <div
-                              className="h-full bg-gradient-to-r from-t1-red to-t1-gold"
+                              className="h-full bg-gradient-to-r from-t1-red to-t1-gold transition-[width] duration-700 ease-out"
                               style={{ width: `${Math.max(0, animatedProgress)}%` }}
                             />
                           </div>
@@ -1496,8 +1486,14 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
             ) : (
               <div className="bg-secondary rounded-2xl p-5 border border-t1-red/20 text-center">
                 <p className="text-muted-foreground mb-3">No active subscription</p>
-                <Button className="bg-gradient-t1 text-white rounded-xl font-cinzel">
-                  View Packages
+                <Button
+                  onClick={() => {
+                    const message = 'Hi, I would like to view Triple One subscription packages.'
+                    window.open(`https://wa.me/${GYM_WHATSAPP}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
+                  }}
+                  className="bg-gradient-t1 text-white rounded-xl font-cinzel"
+                >
+                  Ask About Packages
                 </Button>
               </div>
             )}
@@ -1524,7 +1520,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
                   <Award className="w-4 h-4 text-t1-gold" />
                   <span className="text-xs text-muted-foreground">Rank</span>
                 </div>
-                <p className="text-2xl font-cinzel font-bold">{member.level}</p>
+                <p className="text-2xl font-cinzel font-bold">{liveMember.level}</p>
                 <p className="text-xs text-muted-foreground">Keep grinding!</p>
               </div>
             </div>
@@ -1533,7 +1529,11 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
               <div className="bg-secondary rounded-2xl p-5 border border-t1-red/10">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-cinzel font-semibold">Latest Metrics</h3>
-                  <button className="text-xs text-red-400 flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('progress')}
+                    className="text-xs text-red-400 hover:text-t1-cream flex items-center gap-1 py-1"
+                  >
                     View all <ChevronRight className="w-3 h-3" />
                   </button>
                 </div>
@@ -1574,7 +1574,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
                   <p className="text-xs text-muted-foreground">View your journey</p>
                 </button>
                 <button 
-                  onClick={() => window.open('https://coach.tripleonebars.com/?lang=en', '_blank')}
+                  onClick={() => window.open('https://coach.tripleonebars.com', '_blank', 'noopener,noreferrer')}
                   className="p-4 rounded-2xl bg-gradient-to-br from-t1-gold/20 to-t1-red/20 border border-t1-gold/30 text-left hover:from-t1-gold/30 hover:to-t1-red/30 transition-all col-span-2"
                 >
                   <Dumbbell className="w-6 h-6 text-t1-gold mb-2" />
@@ -1588,9 +1588,9 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
 
         {activeTab === 'classes' && !showPastBookings && (
           <section className="flex flex-col gap-8 md:gap-10 max-w-2xl mx-auto px-2 sm:px-0 min-h-[calc(100vh-200px)]">
-            <header className="sticky top-[88px] sm:top-[96px] z-30 bg-t1-black/95 backdrop-blur-xl border-b border-t1-red/20 pb-4 pt-4">
+            <header className="sticky z-30 bg-t1-black/95 backdrop-blur-xl border-b border-t1-red/20 pb-4 pt-4" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 5.5rem)' }}>
               <h2 className="text-2xl sm:text-3xl font-cinzel font-black text-gradient-t1 tracking-tight drop-shadow">Group Classes</h2>
-              <p className="text-t1-gold text-sm font-semibold">Classes for {member.level} level</p>
+              <p className="text-t1-gold text-sm font-semibold">Classes for {liveMember.level} level</p>
             </header>
 
             {futureBookings.length > 0 && (

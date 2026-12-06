@@ -1,5 +1,6 @@
 import { Instagram, MapPin, Phone, Clock, Dumbbell, Users, Trophy, Shield } from 'lucide-react'
 import { useState, useEffect, lazy, Suspense, type ReactNode } from 'react'
+import { GYM_WHATSAPP } from '../lib/gym'
 import { notify } from '../lib/notify'
 
 // The ReactDrops effects live in one lazily loaded chunk. Until it arrives (or
@@ -23,7 +24,7 @@ export function LandingPage({ onBookAssessment, onMemberLogin, onAdminLogin }: L
   }, [])
 
   const handleInstagramClick = () => {
-    window.open('https://instagram.com/tripleonebars', '_blank')
+    window.open('https://instagram.com/tripleonebars', '_blank', 'noopener,noreferrer')
   }
 
   const handleMemberAppClick = () => {
@@ -40,7 +41,7 @@ export function LandingPage({ onBookAssessment, onMemberLogin, onAdminLogin }: L
   }
 
   const handleCoachingClick = () => {
-    window.open('https://coach.tripleonebars.com/?lang=en', '_blank')
+    window.open('https://coach.tripleonebars.com', '_blank', 'noopener,noreferrer')
   }
 
   return (
@@ -139,18 +140,23 @@ export function LandingPage({ onBookAssessment, onMemberLogin, onAdminLogin }: L
         {/* Footer */}
         <div className={`mt-8 space-y-4 text-center text-xs sm:text-sm text-zinc-400 transition-all duration-1000 delay-900 transform ${isVisible ? 'opacity-100' : 'opacity-0'}`}>
           <div className="flex items-center justify-center gap-4 sm:gap-6 flex-wrap">
-            <div className="flex items-center gap-1.5 hover:text-zinc-400 transition-colors">
+            <div className="flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>6PM - 10PM</span>
+              <span>5PM - 10PM</span>
             </div>
-            <div className="flex items-center gap-1.5 hover:text-zinc-400 transition-colors">
+            <div className="flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span>New Cairo, Egypt</span>
             </div>
-            <div className="flex items-center gap-1.5 hover:text-zinc-400 transition-colors">
+            <a
+              href={`https://wa.me/${GYM_WHATSAPP}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 hover:text-t1-cream transition-colors"
+            >
               <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span>Contact Us</span>
-            </div>
+            </a>
           </div>
           
           <div className="flex items-center justify-center gap-4">

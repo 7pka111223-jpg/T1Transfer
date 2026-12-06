@@ -98,6 +98,8 @@ export function AdminLogin({ onBack, onLogin }: AdminLoginProps) {
             </Label>
             <Input id="adminlogin-pin"
               type="password"
+              inputMode="numeric"
+              autoComplete="current-password"
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
               placeholder="Enter 4-digit PIN"
@@ -108,7 +110,7 @@ export function AdminLogin({ onBack, onLogin }: AdminLoginProps) {
           </div>
 
           {error && (
-            <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-center">
+            <div role="alert" className="bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-center">
               <p className="text-red-400 text-sm">{error}</p>
             </div>
           )}
