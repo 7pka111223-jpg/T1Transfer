@@ -1103,7 +1103,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
               <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
                 <div className={`flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-gradient-to-br ${getLevelColor(liveMember.level)} flex items-center justify-center text-xl sm:text-2xl shadow-lg shadow-t1-red/25 border border-white/10`}>
                   {liveMember.profile_image_url ? (
-                    <img src={liveMember.profile_image_url} alt="" className="w-full h-full rounded-xl object-cover" />
+                    <img src={liveMember.profile_image_url} alt="" loading="lazy" decoding="async" className="w-full h-full rounded-xl object-cover" />
                   ) : (
                     getLevelIcon(liveMember.level)
                   )}
@@ -1822,8 +1822,12 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
             style={{ paddingTop: 'env(safe-area-inset-top)' }}
           >
             <div className="text-center py-4 sm:py-6 flex-shrink-0">
-              <div className={`w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full bg-gradient-to-br ${getLevelColor(liveMember.level)} flex items-center justify-center text-3xl sm:text-4xl mb-3 sm:mb-4`}>
-                {getLevelIcon(liveMember.level)}
+              <div className={`w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full overflow-hidden bg-gradient-to-br ${getLevelColor(liveMember.level)} flex items-center justify-center text-3xl sm:text-4xl mb-3 sm:mb-4`}>
+                {liveMember.profile_image_url ? (
+                  <img src={liveMember.profile_image_url} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                ) : (
+                  getLevelIcon(liveMember.level)
+                )}
               </div>
               <h1 className="text-lg sm:text-xl font-cinzel font-bold">{liveMember.full_name}</h1>
               <p className="text-muted-foreground text-sm">{liveMember.member_id}</p>

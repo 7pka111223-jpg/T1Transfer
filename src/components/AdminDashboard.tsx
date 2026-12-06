@@ -464,7 +464,26 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
       const startStr = toLocalYYYYMMDD(start)
       const endStr = toLocalYYYYMMDD(end)
       const today = toLocalYYYYMMDD(new Date())
-    
+
+    // Coaches only use the Classes roster and their own check-in card — skip
+    // fetching admin-only tables (payments, leads, PRs, shared pools, etc.).
+    if (isCoach) {
+      const [membersRes, sessionsRes, bookingsRes, branchesRes] = await Promise.all([
+        supabase.from('members').select('id, member_id, full_name, phone, email, level, status, loyalty_points, medical_notes, emergency_contact, branch_id').order('member_id', { ascending: false }),
+        supabase.from('class_sessions').select('*, group_class:group_classes(*)').gte('session_date', startStr).lt('session_date', endStr).order('session_date', { ascending: true }),
+        supabase.from('class_bookings').select('*, member:members(full_name, member_id, phone, level), group_class:group_classes(*)').gte('class_date', startStr).lt('class_date', endStr),
+        supabase.from('branches').select('id, name, location').order('name'),
+      ])
+      if (membersRes.data) setMembers(membersRes.data)
+      if (sessionsRes.data) {
+        setClassSessions(sessionsRes.data)
+        setSelectedSession(prev => prev || sessionsRes.data[0] || null)
+      }
+      if (bookingsRes.data) setClassBookings(bookingsRes.data)
+      if (branchesRes.data) setBranches(branchesRes.data.map(b => ({ id: b.id, name: b.name, location: b.location || '' })))
+      return
+    }
+
     const [movementsRes, membersRes, recordsRes, assessmentsRes, attendanceRes, subscriptionsRes, paymentsRes, packagesRes, sessionsRes, bookingsRes, branchesRes, sharedSubsRes] = await Promise.all([
       supabase.from('movements').select('*').order('name'),
       supabase.from('members').select('id, member_id, full_name, phone, email, level, status, loyalty_points, medical_notes, emergency_contact, branch_id').order('member_id', { ascending: false }),
@@ -527,7 +546,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
       name: b.name,
       location: b.location || ''
     })))
-  }, [windowOffset])
+  }, [windowOffset, isCoach])
 
   useEffect(() => {
     loadData()
@@ -1631,20 +1650,24 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
             </div>
           </div>
 
-          {showNotifications && notifications.length > 0 && (
+          {showNotifications && (
             <div className="mt-4 bg-secondary rounded-2xl p-4 border border-t1-red/20">
               <h3 className="font-cinzel font-semibold mb-3 flex items-center gap-2">
                 <Bell className="w-4 h-4 text-t1-red" />
                 Recent Check-ins
               </h3>
-              <div className="space-y-2 max-h-48 overflow-y-auto">
-                {notifications.map(notif => (
-                  <div key={notif.id} className="flex items-center justify-between text-sm py-2 border-b border-t1-red/10 last:border-0">
-                    <span>{notif.message}</span>
-                    <span className="text-xs text-muted-foreground">{formatTime(notif.time.toISOString())}</span>
-                  </div>
-                ))}
-              </div>
+              {notifications.length > 0 ? (
+                <div className="space-y-2 max-h-48 overflow-y-auto">
+                  {notifications.map(notif => (
+                    <div key={notif.id} className="flex items-center justify-between text-sm py-2 border-b border-t1-red/10 last:border-0">
+                      <span>{notif.message}</span>
+                      <span className="text-xs text-muted-foreground">{formatTime(notif.time.toISOString())}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">No recent check-ins yet.</p>
+              )}
             </div>
           )}
         </div>
