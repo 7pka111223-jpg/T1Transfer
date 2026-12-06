@@ -155,7 +155,7 @@ export function AccountActivation({ onBack, onSuccess }: AccountActivationProps)
                 value={memberId}
                 onChange={(e) => setMemberId(e.target.value.toUpperCase())}
                 placeholder="T1123"
-                className="h-12 bg-secondary border-t1-red/20 text-t1-cream placeholder:text-zinc-500 rounded-xl uppercase focus:ring-t1-red focus:border-t1-red"
+                className="h-12 bg-secondary border-t1-red/20 text-t1-cream placeholder:text-zinc-400 rounded-xl uppercase focus:ring-t1-red focus:border-t1-red"
               />
             </div>
 
@@ -171,13 +171,13 @@ export function AccountActivation({ onBack, onSuccess }: AccountActivationProps)
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="01012345678"
-                className="h-12 bg-secondary border-t1-red/20 text-t1-cream placeholder:text-zinc-500 rounded-xl focus:ring-t1-red focus:border-t1-red"
+                className="h-12 bg-secondary border-t1-red/20 text-t1-cream placeholder:text-zinc-400 rounded-xl focus:ring-t1-red focus:border-t1-red"
               />
               <p className="text-xs text-muted-foreground">Enter the phone number you registered with</p>
             </div>
 
             {error && (
-              <p className="text-t1-red text-sm">{error}</p>
+              <p role="alert" className="text-red-400 text-sm">{error}</p>
             )}
 
             <Button
@@ -251,7 +251,7 @@ export function AccountActivation({ onBack, onSuccess }: AccountActivationProps)
             </div>
 
             {error && (
-              <p className="text-t1-red text-sm">{error}</p>
+              <p role="alert" className="text-red-400 text-sm">{error}</p>
             )}
 
             <Button

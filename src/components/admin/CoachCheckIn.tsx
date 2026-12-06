@@ -184,14 +184,14 @@ export function CoachCheckIn({ adminToken, alwaysShow = false }: { adminToken?: 
       )}
 
       {windowState === 'closed' && (
-        <p className="text-sm text-t1-red flex items-start gap-2">
+        <p className="text-sm text-red-400 flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           Check-in closed at {formatGymClock(today.closes_at)}. Ask an admin to mark you present.
         </p>
       )}
 
       {message && (
-        <p className={`text-sm ${message.kind === 'success' ? 'text-emerald-400' : 'text-t1-red'}`}>{message.text}</p>
+        <p className={`text-sm ${message.kind === 'success' ? 'text-emerald-400' : 'text-red-400'}`}>{message.text}</p>
       )}
     </div>
   )

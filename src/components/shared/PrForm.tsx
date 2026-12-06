@@ -84,7 +84,7 @@ export function PrForm({ memberId, movements, onSubmit, onCancel }: PrFormProps)
     <div className="bg-secondary rounded-2xl p-5 border border-t1-red/30 space-y-4">
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-cinzel font-semibold">Add Personal Record</h3>
-        <button onClick={onCancel} className="p-1 hover:bg-white/10 rounded-lg transition-colors">
+        <button type="button" onClick={onCancel} aria-label="Close" className="p-2 hover:bg-white/10 rounded-lg transition-colors">
           <X className="w-5 h-5" />
         </button>
       </div>
@@ -93,8 +93,8 @@ export function PrForm({ memberId, movements, onSubmit, onCancel }: PrFormProps)
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label className="text-t1-cream text-sm">Movement *</Label>
-          <select
+          <Label htmlFor="pr-movement" className="text-t1-cream text-sm">Movement *</Label>
+          <select id="pr-movement"
             value={formData.movement_id}
             onChange={(e) => setFormData(prev => ({ ...prev, movement_id: e.target.value }))}
             className="w-full h-10 bg-t1-black border border-t1-red/20 text-t1-cream rounded-lg px-3 text-sm"
@@ -110,8 +110,8 @@ export function PrForm({ memberId, movements, onSubmit, onCancel }: PrFormProps)
         </div>
 
         <div className="space-y-2">
-          <Label className="text-t1-cream text-sm">PR Type *</Label>
-          <select
+          <Label htmlFor="pr-pr-type" className="text-t1-cream text-sm">PR Type *</Label>
+          <select id="pr-pr-type"
             value={formData.recordType}
             onChange={(e) => setFormData(prev => ({ ...prev, recordType: e.target.value as 'weighted' | 'max_reps' }))}
             className="w-full h-10 bg-t1-black border border-t1-red/20 text-t1-cream rounded-lg px-3 text-sm"
@@ -123,10 +123,10 @@ export function PrForm({ memberId, movements, onSubmit, onCancel }: PrFormProps)
         </div>
 
         <div className="space-y-2">
-          <Label className="text-t1-cream text-sm">
+          <Label htmlFor="pr-value" className="text-t1-cream text-sm">
             {formData.recordType === 'weighted' ? 'Weight (kg) *' : 'Reps *'}
           </Label>
-          <Input
+          <Input id="pr-value"
             type="number"
             step={formData.recordType === 'weighted' ? '0.5' : '1'}
             value={formData.value}
@@ -139,8 +139,8 @@ export function PrForm({ memberId, movements, onSubmit, onCancel }: PrFormProps)
 
         {formData.recordType === 'weighted' && (
           <div className="space-y-2">
-            <Label className="text-t1-cream text-sm">Weight Used (kg)</Label>
-            <Input
+            <Label htmlFor="pr-weight-used" className="text-t1-cream text-sm">Weight Used (kg)</Label>
+            <Input id="pr-weight-used"
               type="number"
               step="0.5"
               value={formData.weightUsed}
@@ -152,8 +152,8 @@ export function PrForm({ memberId, movements, onSubmit, onCancel }: PrFormProps)
         )}
 
         <div className="space-y-2">
-          <Label className="text-t1-cream text-sm">Notes (optional)</Label>
-          <Input
+          <Label htmlFor="pr-notes" className="text-t1-cream text-sm">Notes (optional)</Label>
+          <Input id="pr-notes"
             value={formData.notes}
             onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
             placeholder="e.g., new personal best"

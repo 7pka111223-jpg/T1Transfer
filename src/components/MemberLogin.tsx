@@ -156,7 +156,7 @@ export function MemberLogin({ onBack, onLogin, onActivate }: MemberLoginProps) {
           </div>
 
           {error && (
-            <p className="text-t1-red text-sm">{error}</p>
+            <p role="alert" className="text-red-400 text-sm">{error}</p>
           )}
 
           <Button

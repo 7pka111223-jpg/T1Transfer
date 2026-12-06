@@ -225,7 +225,7 @@ export function WorkoutTracking({ memberId }: WorkoutTrackingProps) {
                       <span className="text-xs text-muted-foreground">Reps</span>
                     </div>
                     {repsBest ? (
-                      <p className="text-xl font-cinzel font-bold text-t1-red">
+                      <p className="text-xl font-cinzel font-bold text-red-400">
                         {repsBest.value} <span className="text-sm">reps</span>
                       </p>
                     ) : (
@@ -385,7 +385,7 @@ export function WorkoutTracking({ memberId }: WorkoutTrackingProps) {
                       <Activity className="w-3 h-3 text-t1-red" />
                       <span className="text-xs text-muted-foreground">Latest</span>
                     </div>
-                    <p className="text-lg font-cinzel font-bold text-t1-red">
+                    <p className="text-lg font-cinzel font-bold text-red-400">
                       {chartData[chartData.length - 1].value}
                     </p>
                   </div>
@@ -448,7 +448,7 @@ export function WorkoutTracking({ memberId }: WorkoutTrackingProps) {
                     onClick={() => setRecordType('max_reps')}
                     className={`h-12 rounded-xl border transition-all ${
                       recordType === 'max_reps' 
-                        ? 'bg-t1-red/20 border-t1-red text-t1-red' 
+                        ? 'bg-t1-red/20 border-t1-red text-red-400' 
                         : 'border-t1-red/20 text-muted-foreground hover:border-t1-red/40'
                     }`}
                   >

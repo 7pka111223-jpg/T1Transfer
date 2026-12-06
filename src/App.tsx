@@ -5,6 +5,7 @@ import { AccountActivation } from './components/AccountActivation'
 import { AdminLogin, AdminData } from './components/AdminLogin'
 import { MemberApp } from './components/MemberApp'
 import { supabase } from './lib/supabase'
+import { notify } from './lib/notify'
 
 // The big screens load on demand so the landing page and login stay light.
 const AssessmentBooking = lazy(() => import('./components/AssessmentBooking').then(m => ({ default: m.AssessmentBooking })))
@@ -222,7 +223,7 @@ export default function App() {
 
   const requirePwa = () => {
     if (computeIsPwa()) return true
-    alert('Please open the Triple One app in PWA mode (Add to Home Screen) to access this feature.')
+    notify.info('Open Triple One from your Home Screen to use this.', { description: 'Add it with Share → Add to Home Screen, then open it from there.' })
     return false
   }
 

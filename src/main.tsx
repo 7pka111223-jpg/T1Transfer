@@ -1,8 +1,14 @@
 import { createRoot } from 'react-dom/client';
 import App from "./App";
+import { NotifyHost } from "./lib/notify";
 import "./index.css";
 
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <>
+    <App />
+    <NotifyHost />
+  </>
+);
 
 // Register the service worker (offline fallback page for the PWA). The file
 // name is historical; installed apps already point at it, so keep it.

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import { ArrowLeft, Plus, Trash2, Edit2, Check, X, Dumbbell, Users, TrendingUp, Settings, Bell, ChevronRight, Search, UserPlus, CreditCard, Star, Activity, Clock, Award, Calendar, Shield, DollarSign, Phone, MessageCircle, XCircle, MapPin, MoreVertical, AlertTriangle, QrCode, Download, UserCheck } from 'lucide-react'
 import { Button } from './ui/button'
 import { GlassTabBar } from './ui/GlassTabBar'
@@ -7,13 +7,17 @@ import { Label } from './ui/label'
 import { supabase } from '../lib/supabase'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu'
-import { MemberProfilePanel } from './admin/MemberProfilePanel'
-import { SharedSubscriptions } from './admin/SharedSubscriptions'
-import { CheckInQrScreen } from './CheckInQrScreen'
 import { CoachCheckIn } from './admin/CoachCheckIn'
-import { CoachAttendance } from './admin/CoachAttendance'
 import { getSubscriptionStatus, LOW_SESSIONS_THRESHOLD, EXPIRING_SOON_DAYS } from '../lib/gym'
 import { assessmentSlotLabel } from '../lib/assessmentSchedule'
+import { notify, confirmAction, errorMessage } from '../lib/notify'
+
+// Panels behind a tab or a tap load on demand, keeping them out of the first download.
+const MemberProfilePanel = lazy(() => import('./admin/MemberProfilePanel').then(m => ({ default: m.MemberProfilePanel })))
+const SharedSubscriptions = lazy(() => import('./admin/SharedSubscriptions').then(m => ({ default: m.SharedSubscriptions })))
+const CheckInQrScreen = lazy(() => import('./CheckInQrScreen').then(m => ({ default: m.CheckInQrScreen })))
+const CoachAttendance = lazy(() => import('./admin/CoachAttendance').then(m => ({ default: m.CoachAttendance })))
+const panelFallback = <div className="flex justify-center py-12" role="status" aria-label="Loading"><div className="w-8 h-8 border-2 border-t1-red border-t-transparent rounded-full animate-spin" /></div>
 
 type AdminDashboardProps = {
   admin: {
@@ -391,7 +395,7 @@ function SubTabs({ tabs, active, onSelect }: {
         >
           {t.label}
           {!!t.count && (
-            <span className={`ml-1.5 inline-block min-w-4 px-1 rounded-full text-[10px] leading-4 ${active === t.id ? 'bg-white/25' : 'bg-amber-500/20 text-amber-400'}`}>
+            <span className={`ml-1.5 inline-block min-w-4 px-1 rounded-full text-[11px] leading-4 ${active === t.id ? 'bg-white/25' : 'bg-amber-500/20 text-amber-400'}`}>
               {t.count}
             </span>
           )}
@@ -806,10 +810,10 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
       setSelectedAssessment(null)
       setNewUserForm({ level: 'Warrior', date_of_birth: '', gender: '', training_goal: '', fitness_level: '', medical_notes: '', emergency_contact_name: '', emergency_contact_phone: '', emergency_contact_relationship: '' })
       loadData()
-      alert(`Member created successfully! Member ID: ${memberId}\n\nThe user will need to activate their account using the "Activate Account" option on the login page to set their PIN.`)
+      notify.success(`Member created: ${memberId}`, { description: 'They set their PIN with "Activate Account" on the login page.', duration: 20000 })
     } catch (err: any) {
       console.error(err)
-      alert(`Error creating member:\n\n${err?.message || JSON.stringify(err, null, 2)}`)
+      notify.error('Could not create the member.', { description: errorMessage(err) })
     } finally {
       setIsSubmitting(false)
     }
@@ -828,7 +832,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
         .single()
 
       if (memberError || !member) {
-        alert('Member not found. Please check the Member ID.')
+        notify.error('Member not found. Check the Member ID.')
         setIsSubmitting(false)
         return
       }
@@ -867,7 +871,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
         .single()
 
       if (memberError || !memberData) {
-        alert('Member not found. Please check the Member ID.')
+        notify.error('Member not found. Check the Member ID.')
         setIsSubmitting(false)
         return
       }
@@ -1024,7 +1028,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
     } catch (err: any) {
       console.error('Failed to update lead status:', err)
       setAssessments(list => list.map(a => a.id === assessment.id ? { ...a, lead_status: prev } : a))
-      alert('Could not save lead status. If this persists, run supabase/migrations/20260919_lead_status.sql in your Supabase project.')
+      notify.error('Could not save the lead status. Please try again.')
     } finally {
       setUpdatingLeadId(null)
     }
@@ -1062,7 +1066,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
   const handleSaveLeadEdits = async (): Promise<boolean> => {
     if (!selectedAssessment) return false
     if (!editLeadForm.full_name.trim() || !editLeadForm.phone.trim()) {
-      alert('Name and phone are required.')
+      notify.error('Name and phone are required.')
       return false
     }
     setIsSavingLead(true)
@@ -1083,7 +1087,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
       return true
     } catch (err: any) {
       console.error('Failed to save lead:', err)
-      alert(`Could not save lead changes:\n\n${err?.message || JSON.stringify(err, null, 2)}`)
+      notify.error('Could not save the lead.', { description: errorMessage(err) })
       return false
     } finally {
       setIsSavingLead(false)
@@ -1232,7 +1236,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
       if (!targetBooking) {
         const { data: memberRow } = await supabase.from('members').select('id').eq('member_id', code).single()
         if (!memberRow) {
-          alert('Member not found')
+          notify.error('Member not found.')
           return
         }
         const { data: created, error: insertErr } = await supabase
@@ -1252,11 +1256,11 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
         setClassBookings(prev => [...prev, targetBooking!])
       } else {
         if (targetBooking.status === 'attended') {
-          alert('Already marked attended')
+          notify.info('Already marked attended.')
           return
         }
         if (targetBooking.status === 'cancelled') {
-          alert('Booking was cancelled. Restore booking first.')
+          notify.error('This booking was cancelled. Restore it first.')
           return
         }
         const { error } = await supabase
@@ -1374,7 +1378,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
       setManualMemberId('')
     } catch (err) {
       console.error(err)
-      alert('Failed to mark attendance')
+      notify.error('Could not mark attendance. Please try again.')
     }
   }
 
@@ -1593,12 +1597,18 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
       }
     } catch (err) {
       console.error(err)
-      alert('Unable to update attendance')
+      notify.error('Could not update attendance. Please try again.')
     }
   }
 
   const handleCancelClass = async (session: ClassSession) => {
-    if (!confirm(`Are you sure you want to cancel the "${session.group_class?.name}" class on ${formatDate(session.session_date)}? This will cancel all bookings and restore sessions for attended members.`)) {
+    if (!(await confirmAction({
+      title: `Cancel ${session.group_class?.name ?? 'this class'} on ${formatDate(session.session_date)}?`,
+      description: 'All bookings are cancelled and attended members get their sessions back.',
+      confirmLabel: 'Cancel class',
+      cancelLabel: 'Keep class',
+      destructive: true,
+    }))) {
       return
     }
 
@@ -1691,10 +1701,10 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
           ? { ...b, status: 'cancelled' } : b
       ))
 
-      alert('Class cancelled successfully. All bookings have been cancelled and sessions restored for attended members.')
+      notify.success('Class cancelled.', { description: 'All bookings were cancelled and sessions restored.' })
     } catch (err) {
       console.error('Failed to cancel class:', err)
-      alert('Failed to cancel class. Please try again.')
+      notify.error('Could not cancel the class. Please try again.')
     }
   }
 
@@ -1712,27 +1722,29 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
     .slice(0, 50)
 
   return (
-    <div className={`min-h-screen bg-t1-black text-t1-cream overflow-y-auto ${isCoach ? 'pb-24' : 'glass-bar-spacer'}`}>
+    <main id="main-content" className={`min-h-screen bg-t1-black text-t1-cream overflow-y-auto ${isCoach ? 'pb-24' : 'glass-bar-spacer'}`}>
       <div className="sticky top-0 z-40 bg-gradient-to-r from-t1-red/20 to-t1-dark-red/20 border-b border-t1-red/20 backdrop-blur-md" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 sm:gap-3">
               <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-t1 flex items-center justify-center">
-                <Settings className="w-5 h-5 sm:w-6 sm:h-6 text-white animate-spin [animation-duration:3s]" />
+                <Settings className="w-5 h-5 sm:w-6 sm:h-6 text-white motion-safe:animate-spin [animation-duration:3s]" aria-hidden="true" />
               </div>
               <div>
-                <h2 className="font-cinzel font-bold text-sm sm:text-base">{isCoach ? 'Coach Panel' : 'Admin Panel'}</h2>
+                <h1 className="font-cinzel font-bold text-sm sm:text-base">{isCoach ? 'Coach Panel' : 'Admin Panel'}</h1>
                 <p className="text-xs text-muted-foreground truncate max-w-[9rem] sm:max-w-none">{admin.full_name}</p>
               </div>
             </div>
             <div className="flex items-center gap-2 sm:gap-3">
               {!isCoach && <button
                 onClick={() => setShowNotifications(!showNotifications)}
+                aria-label={notifications.length ? `Notifications, ${notifications.length} new` : 'Notifications'}
+                aria-expanded={showNotifications}
                 className="relative p-2 rounded-xl bg-secondary border border-t1-red/20"
               >
                 <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
                 {notifications.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 bg-t1-red text-white text-[10px] sm:text-xs rounded-full flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 bg-t1-red text-white text-[11px] sm:text-xs rounded-full flex items-center justify-center">
                     {notifications.length}
                   </span>
                 )}
@@ -1777,7 +1789,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
         <CoachCheckIn adminToken={admin.session_token} alwaysShow={isCoach} />
 
         {activeTab === 'coaches' && !isCoach && (
-          <CoachAttendance adminToken={admin.session_token} />
+          <Suspense fallback={panelFallback}><CoachAttendance adminToken={admin.session_token} /></Suspense>
         )}
 
         {activeTab === 'overview' && (
@@ -1862,7 +1874,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                     <UserPlus className="w-4 h-4 text-t1-gold" />
                     Pending Leads
                   </h3>
-                  <button onClick={() => setActiveTab('newuser')} className="text-xs text-t1-red flex items-center gap-1">
+                  <button onClick={() => setActiveTab('newuser')} className="text-xs text-red-400 flex items-center gap-1">
                     View all <ChevronRight className="w-3 h-3" />
                   </button>
                 </div>
@@ -1873,7 +1885,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                         <p className="font-semibold text-sm">{a.full_name}</p>
                         <p className="text-xs text-muted-foreground">{a.phone} • Booked {formatBookingTime(a.created_at)}</p>
                       </div>
-                      <span className={`px-2 py-1 rounded-full text-[10px] font-bold border ${leadStatusStyle(getLeadStatus(a))}`}>
+                      <span className={`px-2 py-1 rounded-full text-[11px] font-bold border ${leadStatusStyle(getLeadStatus(a))}`}>
                         {LEAD_STATUS_OPTIONS.find(o => o.value === getLeadStatus(a))?.label || 'Pending'}
                       </span>
                     </div>
@@ -1890,7 +1902,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                     <Clock className="w-4 h-4 text-blue-500" />
                     Recent Check-ins
                   </h3>
-                  <button onClick={() => setActiveTab('attendance')} className="text-xs text-t1-red flex items-center gap-1">
+                  <button onClick={() => setActiveTab('attendance')} className="text-xs text-red-400 flex items-center gap-1">
                     View all <ChevronRight className="w-3 h-3" />
                   </button>
                 </div>
@@ -1914,7 +1926,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                   <CreditCard className="w-4 h-4 text-emerald-500" />
                   Recent Payments
                 </h3>
-                <button onClick={() => setActiveTab('payments')} className="text-xs text-t1-red flex items-center gap-1">
+                <button onClick={() => setActiveTab('payments')} className="text-xs text-red-400 flex items-center gap-1">
                   View all <ChevronRight className="w-3 h-3" />
                 </button>
               </div>
@@ -1922,8 +1934,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                 <form onSubmit={handleAddPayment} className="space-y-4 mb-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label className="text-t1-cream">Member ID *</Label>
-                      <Input
+                      <Label htmlFor="admin-member-id" className="text-t1-cream">Member ID *</Label>
+                      <Input id="admin-member-id"
                         value={newPayment.member_id}
                         onChange={(e) => setNewPayment(prev => ({ ...prev, member_id: e.target.value }))}
                         placeholder="e.g., T12345"
@@ -1932,8 +1944,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-t1-cream">Amount (EGP) *</Label>
-                      <Input
+                      <Label htmlFor="admin-amount" className="text-t1-cream">Amount (EGP) *</Label>
+                      <Input id="admin-amount"
                         type="number"
                         value={newPayment.amount}
                         onChange={(e) => setNewPayment(prev => ({ ...prev, amount: e.target.value }))}
@@ -1945,8 +1957,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label className="text-t1-cream">Payment Type</Label>
-                      <select
+                      <Label htmlFor="admin-payment-type" className="text-t1-cream">Payment Type</Label>
+                      <select id="admin-payment-type"
                         value={newPayment.payment_type}
                         onChange={(e) => setNewPayment(prev => ({ ...prev, payment_type: e.target.value }))}
                         className="w-full h-10 bg-t1-black border border-t1-red/20 text-t1-cream rounded-xl px-4"
@@ -1956,8 +1968,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                       </select>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-t1-cream">Description</Label>
-                      <Input
+                      <Label htmlFor="admin-description" className="text-t1-cream">Description</Label>
+                      <Input id="admin-description"
                         value={newPayment.description}
                         onChange={(e) => setNewPayment(prev => ({ ...prev, description: e.target.value }))}
                         placeholder="Optional notes"
@@ -2023,24 +2035,24 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
 
                 <div className="grid grid-cols-2 gap-4 mb-6 p-4 bg-t1-black/50 rounded-xl">
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Name *</Label>
-                    <Input
+                    <Label htmlFor="admin-name" className="text-xs text-muted-foreground">Name *</Label>
+                    <Input id="admin-name"
                       value={editLeadForm.full_name}
                       onChange={(e) => setEditLeadForm(prev => ({ ...prev, full_name: e.target.value }))}
                       className="h-11 bg-t1-black border-t1-red/20 text-t1-cream rounded-xl"
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Phone *</Label>
-                    <Input
+                    <Label htmlFor="admin-phone" className="text-xs text-muted-foreground">Phone *</Label>
+                    <Input id="admin-phone"
                       value={editLeadForm.phone}
                       onChange={(e) => setEditLeadForm(prev => ({ ...prev, phone: e.target.value }))}
                       className="h-11 bg-t1-black border-t1-red/20 text-t1-cream rounded-xl"
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Email</Label>
-                    <Input
+                    <Label htmlFor="admin-email" className="text-xs text-muted-foreground">Email</Label>
+                    <Input id="admin-email"
                       value={editLeadForm.email}
                       onChange={(e) => setEditLeadForm(prev => ({ ...prev, email: e.target.value }))}
                       placeholder="No email"
@@ -2048,8 +2060,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Branch</Label>
-                    <select
+                    <Label htmlFor="admin-branch" className="text-xs text-muted-foreground">Branch</Label>
+                    <select id="admin-branch"
                       value={branches.some(b => b.id === editLeadForm.branch) || !editLeadForm.branch ? editLeadForm.branch : '__unknown__'}
                       onChange={(e) => setEditLeadForm(prev => ({ ...prev, branch: e.target.value === '__unknown__' ? prev.branch : e.target.value }))}
                       className="w-full h-11 bg-t1-black border border-t1-red/20 text-t1-gold rounded-xl px-3"
@@ -2064,8 +2076,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Preferred Date</Label>
-                    <Input
+                    <Label htmlFor="admin-preferred-date" className="text-xs text-muted-foreground">Preferred Date</Label>
+                    <Input id="admin-preferred-date"
                       type="date"
                       value={editLeadForm.preferred_date}
                       onChange={(e) => setEditLeadForm(prev => ({ ...prev, preferred_date: e.target.value }))}
@@ -2073,8 +2085,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Preferred Time</Label>
-                    <Input
+                    <Label htmlFor="admin-preferred-time" className="text-xs text-muted-foreground">Preferred Time</Label>
+                    <Input id="admin-preferred-time"
                       type="time"
                       value={editLeadForm.preferred_time}
                       onChange={(e) => setEditLeadForm(prev => ({ ...prev, preferred_time: e.target.value }))}
@@ -2086,7 +2098,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                       <Clock className="w-3 h-3" />
                       <span>Booked: {formatBookingTime(selectedAssessment.created_at)}</span>
                     </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${leadStatusStyle(getLeadStatus(selectedAssessment))}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${leadStatusStyle(getLeadStatus(selectedAssessment))}`}>
                       {LEAD_STATUS_OPTIONS.find(o => o.value === getLeadStatus(selectedAssessment))?.label}
                     </span>
                     <button
@@ -2102,8 +2114,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label className="text-t1-cream">Member Level *</Label>
-                      <select
+                      <Label htmlFor="admin-member-level" className="text-t1-cream">Member Level *</Label>
+                      <select id="admin-member-level"
                         value={newUserForm.level}
                         onChange={(e) => setNewUserForm(prev => ({ ...prev, level: e.target.value }))}
                         className="w-full h-12 bg-t1-black border border-t1-red/20 text-t1-cream rounded-xl px-4"
@@ -2115,8 +2127,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                       </select>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-t1-cream">Date of Birth</Label>
-                      <Input
+                      <Label htmlFor="admin-date-of-birth" className="text-t1-cream">Date of Birth</Label>
+                      <Input id="admin-date-of-birth"
                         type="date"
                         value={newUserForm.date_of_birth}
                         onChange={(e) => setNewUserForm(prev => ({ ...prev, date_of_birth: e.target.value }))}
@@ -2127,8 +2139,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label className="text-t1-cream">Gender</Label>
-                      <select
+                      <Label htmlFor="admin-gender" className="text-t1-cream">Gender</Label>
+                      <select id="admin-gender"
                         value={newUserForm.gender}
                         onChange={(e) => setNewUserForm(prev => ({ ...prev, gender: e.target.value }))}
                         className="w-full h-12 bg-t1-black border border-t1-red/20 text-t1-cream rounded-xl px-4"
@@ -2139,8 +2151,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                       </select>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-t1-cream">Fitness Level</Label>
-                      <select
+                      <Label htmlFor="admin-fitness-level" className="text-t1-cream">Fitness Level</Label>
+                      <select id="admin-fitness-level"
                         value={newUserForm.fitness_level}
                         onChange={(e) => setNewUserForm(prev => ({ ...prev, fitness_level: e.target.value }))}
                         className="w-full h-12 bg-t1-black border border-t1-red/20 text-t1-cream rounded-xl px-4"
@@ -2154,8 +2166,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-t1-cream">Training Goal</Label>
-                    <Input
+                    <Label htmlFor="admin-training-goal" className="text-t1-cream">Training Goal</Label>
+                    <Input id="admin-training-goal"
                       value={newUserForm.training_goal}
                       onChange={(e) => setNewUserForm(prev => ({ ...prev, training_goal: e.target.value }))}
                       placeholder="e.g., Build muscle, Lose weight"
@@ -2164,8 +2176,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-t1-cream">Medical Notes (optional)</Label>
-                    <Input
+                    <Label htmlFor="admin-medical-notes" className="text-t1-cream">Medical Notes (optional)</Label>
+                    <Input id="admin-medical-notes"
                       value={newUserForm.medical_notes}
                       onChange={(e) => setNewUserForm(prev => ({ ...prev, medical_notes: e.target.value }))}
                       placeholder="Any medical conditions or special requirements"
@@ -2174,9 +2186,9 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-t1-cream">Emergency Contact (optional)</Label>
+                    <Label htmlFor="admin-emergency-contact" className="text-t1-cream">Emergency Contact (optional)</Label>
                     <div className="grid grid-cols-3 gap-2">
-                      <Input
+                      <Input id="admin-emergency-contact"
                         value={newUserForm.emergency_contact_name}
                         onChange={(e) => setNewUserForm(prev => ({ ...prev, emergency_contact_name: e.target.value }))}
                         placeholder="Name"
@@ -2278,7 +2290,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                             <UserPlus className={`w-4 h-4 ${assessment.confirmed ? 'text-emerald-400' : 'text-amber-400'}`} />
                           </div>
                           <h3 className="font-cinzel font-semibold text-base">{assessment.full_name}</h3>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${leadStatusStyle(ls)}`}>
+                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${leadStatusStyle(ls)}`}>
                             {LEAD_STATUS_OPTIONS.find(o => o.value === ls)?.label}
                           </span>
                         </div>
@@ -2306,14 +2318,14 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                             <span className="text-xs text-muted-foreground">Booked: {formatBookingTime(assessment.created_at)}</span>
                           </div>
                           {assessment.confirmed && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-400">
                               Confirmed
                             </span>
                           )}
                         </div>
                         <div className="flex items-center gap-2 mt-3">
-                          <Label className="text-xs text-muted-foreground">Status:</Label>
-                          <select
+                          <Label htmlFor="admin-status" className="text-xs text-muted-foreground">Status:</Label>
+                          <select id="admin-status"
                             value={ls}
                             disabled={updatingLeadId === assessment.id}
                             onChange={(e) => handleLeadStatusChange(assessment, e.target.value as LeadStatus)}
@@ -2356,7 +2368,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                         </Button>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <button className="p-2 rounded-lg bg-secondary border border-t1-red/20 hover:bg-t1-red/10 transition-colors">
+                            <button aria-label="Lead actions" className="p-2 rounded-lg bg-secondary border border-t1-red/20 hover:bg-t1-red/10 transition-colors">
                               <MoreVertical className="w-4 h-4" />
                             </button>
                           </DropdownMenuTrigger>
@@ -2387,7 +2399,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={async () => {
-                                if (window.confirm('Cancel this lead? The data will be archived.')) {
+                                if (await confirmAction({ title: 'Cancel this lead?', description: 'The lead is archived, not deleted.', confirmLabel: 'Cancel lead', cancelLabel: 'Keep lead', destructive: true })) {
                                   await supabase.from('assessment_sessions').update({ archived: true }).eq('id', assessment.id)
                                   loadData()
                                 }
@@ -2654,7 +2666,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
           <SubTabs tabs={CHECK_IN_TABS} active={activeTab} onSelect={setActiveTab} />
         )}
 
-        {activeTab === 'qr' && <CheckInQrScreen />}
+        {activeTab === 'qr' && <Suspense fallback={panelFallback}><CheckInQrScreen /></Suspense>}
 
         {activeTab === 'attendance' && (
           <>
@@ -2775,8 +2787,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                 <h3 className="font-cinzel font-semibold">Record New Payment</h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-t1-cream">Member ID *</Label>
-                    <Input
+                    <Label htmlFor="admin-member-id-2" className="text-t1-cream">Member ID *</Label>
+                    <Input id="admin-member-id-2"
                       value={newPayment.member_id}
                       onChange={(e) => setNewPayment(prev => ({ ...prev, member_id: e.target.value }))}
                       placeholder="e.g., T12345"
@@ -2785,8 +2797,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-t1-cream">Amount (EGP) *</Label>
-                    <Input
+                    <Label htmlFor="admin-amount-2" className="text-t1-cream">Amount (EGP) *</Label>
+                    <Input id="admin-amount-2"
                       type="number"
                       value={newPayment.amount}
                       onChange={(e) => setNewPayment(prev => ({ ...prev, amount: e.target.value }))}
@@ -2798,8 +2810,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-t1-cream">Payment Type</Label>
-                    <select
+                    <Label htmlFor="admin-payment-type-2" className="text-t1-cream">Payment Type</Label>
+                    <select id="admin-payment-type-2"
                       value={newPayment.payment_type}
                       onChange={(e) => setNewPayment(prev => ({ ...prev, payment_type: e.target.value }))}
                       className="w-full h-12 bg-t1-black border border-t1-red/20 text-t1-cream rounded-xl px-4"
@@ -2809,8 +2821,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-t1-cream">Description</Label>
-                    <Input
+                    <Label htmlFor="admin-description-2" className="text-t1-cream">Description</Label>
+                    <Input id="admin-description-2"
                       value={newPayment.description}
                       onChange={(e) => setNewPayment(prev => ({ ...prev, description: e.target.value }))}
                       placeholder="Optional notes"
@@ -2980,7 +2992,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
         {activeTab === 'shared' && (
           <div className="space-y-4">
             <div className="bg-secondary rounded-2xl p-5 border border-t1-red/10">
-              <SharedSubscriptions admin={admin} />
+              <Suspense fallback={panelFallback}><SharedSubscriptions admin={admin} /></Suspense>
             </div>
           </div>
         )}
@@ -2988,11 +3000,13 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
         {activeTab === 'members' && (
           <>
             {selectedMember ? (
-              <MemberProfilePanel 
-                member={selectedMember} 
-                adminToken={admin.session_token}
-                onBack={() => setSelectedMember(null)}
-              />
+              <Suspense fallback={panelFallback}>
+                <MemberProfilePanel
+                  member={selectedMember}
+                  adminToken={admin.session_token}
+                  onBack={() => setSelectedMember(null)}
+                />
+              </Suspense>
             ) : (
               <>
                 <div className="flex flex-wrap gap-3">
@@ -3068,7 +3082,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${
+                          <span className={`px-2 py-1 rounded-full text-[11px] font-bold ${
                             member.status === 'active' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-zinc-600/20 text-zinc-400'
                           }`}>
                             {member.status}
@@ -3136,8 +3150,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                 <h3 className="font-cinzel font-semibold mb-4">Add New Movement</h3>
                 <form onSubmit={handleAddMovement} className="space-y-4">
                   <div className="space-y-2">
-                    <Label className="text-t1-cream">Movement Name *</Label>
-                    <Input
+                    <Label htmlFor="admin-movement-name" className="text-t1-cream">Movement Name *</Label>
+                    <Input id="admin-movement-name"
                       value={newMovementName}
                       onChange={(e) => setNewMovementName(e.target.value)}
                       placeholder="e.g., Pull-ups, Deadlift"
@@ -3146,8 +3160,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-t1-cream">Description (optional)</Label>
-                    <Input
+                    <Label htmlFor="admin-description-3" className="text-t1-cream">Description (optional)</Label>
+                    <Input id="admin-description-3"
                       value={newMovementDesc}
                       onChange={(e) => setNewMovementDesc(e.target.value)}
                       placeholder="Brief description"
@@ -3254,8 +3268,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label className="text-t1-cream">Date</Label>
-              <Input
+              <Label htmlFor="admin-date" className="text-t1-cream">Date</Label>
+              <Input id="admin-date"
                 type="date"
                 value={editDateTimeModal.date}
                 onChange={(e) => setEditDateTimeModal(prev => ({ ...prev, date: e.target.value }))}
@@ -3263,8 +3277,8 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
               />
             </div>
             <div>
-              <Label className="text-t1-cream">Time</Label>
-              <Input
+              <Label htmlFor="admin-time" className="text-t1-cream">Time</Label>
+              <Input id="admin-time"
                 type="time"
                 value={editDateTimeModal.time}
                 onChange={(e) => setEditDateTimeModal(prev => ({ ...prev, time: e.target.value }))}
@@ -3299,6 +3313,6 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
         </DialogContent>
       </Dialog>
 
-    </div>
+    </main>
   )
 }

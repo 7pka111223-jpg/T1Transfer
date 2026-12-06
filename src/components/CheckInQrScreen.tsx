@@ -75,7 +75,7 @@ export function CheckInQrScreen({ onBack }: CheckInQrScreenProps) {
 
       <div className="print-qr bg-white rounded-2xl px-8 py-10 text-center">
         <p className="font-cinzel font-bold text-2xl tracking-wide text-zinc-900">TRIPLE ONE</p>
-        <p className="text-sm text-zinc-500 mt-1 mb-6">Scan to check in</p>
+        <p className="text-sm text-zinc-400 mt-1 mb-6">Scan to check in</p>
 
         {checkInUrl ? (
           <div className="inline-block">
@@ -84,7 +84,7 @@ export function CheckInQrScreen({ onBack }: CheckInQrScreenProps) {
         ) : (
           <div className="w-[260px] h-[260px] mx-auto flex items-center justify-center">
             {loaded ? (
-              <span className="text-sm text-zinc-500 px-6">No branches available</span>
+              <span className="text-sm text-zinc-400 px-6">No branches available</span>
             ) : (
               <Loader2 className="w-8 h-8 animate-spin text-zinc-400" />
             )}
@@ -94,7 +94,7 @@ export function CheckInQrScreen({ onBack }: CheckInQrScreenProps) {
         {selectedBranch && (
           <p className="mt-6 text-lg font-cinzel font-semibold text-zinc-900">{selectedBranch.name}</p>
         )}
-        <p className="mt-2 text-xs text-zinc-500">
+        <p className="mt-2 text-xs text-zinc-400">
           Open the Triple One app and scan this code, or scan it with your phone camera
         </p>
       </div>

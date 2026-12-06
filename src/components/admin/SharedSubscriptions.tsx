@@ -5,6 +5,7 @@ import { Input } from '../ui/input'
 import { Label } from '../ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../ui/dialog'
 import { Check, Plus, Trash2, Users, Calendar as CalendarIcon, ChevronLeft, Download, AlertTriangle } from 'lucide-react'
+import { confirmAction } from '../../lib/notify'
 
 type SharedSubscriptionsProps = {
   admin: { id: string; full_name: string; email: string }
@@ -222,7 +223,7 @@ export function SharedSubscriptions({ admin }: SharedSubscriptionsProps) {
 
   const handleDelete = async () => {
     if (!selectedSub) return
-    if (!confirm(`Are you sure you want to delete shared subscription ${selectedSub.id}? This will remove all members from the pool and cannot be undone.`)) return
+    if (!(await confirmAction({ title: 'Delete this shared subscription?', description: 'All members are removed from the pool. This cannot be undone.', confirmLabel: 'Delete', destructive: true }))) return
     
     setError('')
     
@@ -419,7 +420,7 @@ export function SharedSubscriptions({ admin }: SharedSubscriptionsProps) {
                     </div>
                     <p className="text-xs text-muted-foreground">Remaining: {s.sessions_remaining} • Ends {s.end_date}</p>
                   </div>
-                  <span className={`text-[10px] px-2 py-1 rounded-full border ${
+                  <span className={`text-[11px] px-2 py-1 rounded-full border ${
                     isExpired ? 'border-red-500/30 bg-red-500/10 text-red-400' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
                   }`}>{displayStatus}</span>
                 </div>
@@ -452,8 +453,9 @@ export function SharedSubscriptions({ admin }: SharedSubscriptionsProps) {
                   <Button
                     onClick={handleExportUsage}
                     variant="outline"
-                    className="bg-blue-500/10 border-blue-500/30 text-blue-400 hover:bg-blue-500/20 hover:border-blue-500/50 rounded-lg"
+                    className="bg-transparent border-t1-red/30 text-t1-cream hover:bg-t1-red/10 rounded-lg"
                     title="Export usage history to CSV"
+                    aria-label="Export usage history to CSV"
                   >
                     <Download className="w-4 h-4" />
                   </Button>
@@ -461,6 +463,8 @@ export function SharedSubscriptions({ admin }: SharedSubscriptionsProps) {
                     onClick={handleDelete}
                     variant="outline"
                     className="bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20 hover:border-red-500/50 rounded-lg"
+                    title="Delete shared subscription"
+                    aria-label="Delete shared subscription"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>
@@ -469,9 +473,9 @@ export function SharedSubscriptions({ admin }: SharedSubscriptionsProps) {
 
 
               <div className="space-y-2">
-                <Label className="text-t1-cream">Edit Remaining Sessions</Label>
+                <Label htmlFor="shared-edit-remaining-sessions" className="text-t1-cream">Edit Remaining Sessions</Label>
                 <div className="flex gap-2 items-center">
-                  <Input
+                  <Input id="shared-edit-remaining-sessions"
                     type="number"
                     min={0}
                     value={selectedSub.sessions_remaining}
@@ -489,15 +493,15 @@ export function SharedSubscriptions({ admin }: SharedSubscriptionsProps) {
                   />
                   <span className="text-xs text-muted-foreground">sessions</span>
                 </div>
-                <Label className="text-t1-cream mt-4">Edit End Date</Label>
-                <Input type="date" value={selectedSub.end_date} onChange={(e)=>handleEndDateChange(e.target.value)} className="h-10 bg-t1-black border-t1-red/20 text-t1-cream rounded-lg"/>
+                <Label htmlFor="shared-edit-end-date" className="text-t1-cream mt-4">Edit End Date</Label>
+                <Input id="shared-edit-end-date" type="date" value={selectedSub.end_date} onChange={(e)=>handleEndDateChange(e.target.value)} className="h-10 bg-t1-black border-t1-red/20 text-t1-cream rounded-lg"/>
                 <p className="text-xs text-muted-foreground">After changing end date, consider creating a new shared subscription for continuation or exporting usage.</p>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-t1-cream">Members</Label>
+                <Label htmlFor="shared-members" className="text-t1-cream">Members</Label>
                 <div className="flex gap-2">
-                  <Input placeholder="Enter Member ID (e.g., T1-0001)" value={addMemberInput} onChange={(e)=>setAddMemberInput(e.target.value)} className="h-10 bg-t1-black border-t1-red/20 text-t1-cream rounded-lg"/>
+                  <Input id="shared-members" placeholder="Enter Member ID (e.g., T1-0001)" value={addMemberInput} onChange={(e)=>setAddMemberInput(e.target.value)} className="h-10 bg-t1-black border-t1-red/20 text-t1-cream rounded-lg"/>
                   <Button onClick={handleAddMember} className="bg-t1-gold hover:bg-t1-gold/90 text-t1-black rounded-lg"><Check className="w-4 h-4 mr-1"/>Add</Button>
                 </div>
                 <div className="space-y-2">

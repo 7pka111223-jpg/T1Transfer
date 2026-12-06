@@ -287,7 +287,7 @@ export function AssessmentBooking({ onBack, onSuccess }: AssessmentBookingProps)
           <div className="space-y-6">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <Label className="text-t1-cream flex items-center gap-2">
+                  <Label id="booking-branch-label" className="text-t1-cream flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-t1-red" />
                     Select Branch *
                   </Label>
@@ -298,7 +298,7 @@ export function AssessmentBooking({ onBack, onSuccess }: AssessmentBookingProps)
                     <div className="w-8 h-8 border-2 border-t1-red border-t-transparent rounded-full animate-spin" />
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 gap-4">
+                  <div className="grid grid-cols-1 gap-4" role="group" aria-labelledby="booking-branch-label">
                     {branches.map((branch) => {
                       const isSelected = formData.branch === branch.id
                       return (
@@ -351,7 +351,7 @@ export function AssessmentBooking({ onBack, onSuccess }: AssessmentBookingProps)
 
         {step === 'info' && (
           <form onSubmit={handleInfoSubmit} className="space-y-6">
-            {error && <p className="text-t1-red text-sm">{error}</p>}
+            {error && <p role="alert" className="text-red-400 text-sm">{error}</p>}
             <div className="space-y-2">
               <Label htmlFor="fullName" className="text-t1-cream flex items-center gap-2">
                 <User className="w-4 h-4 text-t1-red" />
@@ -364,7 +364,7 @@ export function AssessmentBooking({ onBack, onSuccess }: AssessmentBookingProps)
                 value={formData.fullName}
                 onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                 placeholder="Enter your full name"
-                className="h-12 bg-secondary border-t1-red/20 text-t1-cream placeholder:text-zinc-500 rounded-xl focus:ring-t1-red focus:border-t1-red"
+                className="h-12 bg-secondary border-t1-red/20 text-t1-cream placeholder:text-zinc-400 rounded-xl focus:ring-t1-red focus:border-t1-red"
               />
             </div>
 
@@ -380,7 +380,7 @@ export function AssessmentBooking({ onBack, onSuccess }: AssessmentBookingProps)
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 placeholder="01012345678"
-                className="h-12 bg-secondary border-t1-red/20 text-t1-cream placeholder:text-zinc-500 rounded-xl focus:ring-t1-red focus:border-t1-red"
+                className="h-12 bg-secondary border-t1-red/20 text-t1-cream placeholder:text-zinc-400 rounded-xl focus:ring-t1-red focus:border-t1-red"
               />
             </div>
 
@@ -395,7 +395,7 @@ export function AssessmentBooking({ onBack, onSuccess }: AssessmentBookingProps)
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 placeholder="your@email.com"
-                className="h-12 bg-secondary border-t1-red/20 text-t1-cream placeholder:text-zinc-500 rounded-xl focus:ring-t1-red focus:border-t1-red"
+                className="h-12 bg-secondary border-t1-red/20 text-t1-cream placeholder:text-zinc-400 rounded-xl focus:ring-t1-red focus:border-t1-red"
               />
             </div>
 
@@ -411,15 +411,16 @@ export function AssessmentBooking({ onBack, onSuccess }: AssessmentBookingProps)
         {step === 'datetime' && (
           <div className="space-y-6">
             <div className="space-y-3">
-              <Label className="text-t1-cream flex items-center gap-2">
+              <Label id="booking-date-label" className="text-t1-cream flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-t1-red" />
                 Select Date
               </Label>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-4 gap-2" role="group" aria-labelledby="booking-date-label">
                 {availableDates.map((day) => (
                   <button
                     key={day}
                     onClick={() => handleSelectDate(day)}
+                    aria-pressed={selectedDate === day}
                     className={`p-3 rounded-xl text-center transition-all ${
                       selectedDate === day
                         ? 'bg-t1-red text-white ring-2 ring-t1-red ring-offset-2 ring-offset-t1-black'
@@ -432,7 +433,7 @@ export function AssessmentBooking({ onBack, onSuccess }: AssessmentBookingProps)
                     <div className="font-cinzel font-semibold">
                       {formatDate(day, { day: 'numeric' })}
                     </div>
-                    <div className="text-[10px] opacity-60">
+                    <div className="text-[11px] opacity-60">
                       {formatDate(day, { month: 'short' })}
                     </div>
                   </button>
@@ -441,18 +442,19 @@ export function AssessmentBooking({ onBack, onSuccess }: AssessmentBookingProps)
             </div>
 
             <div className="space-y-3">
-              <Label className="text-t1-cream flex items-center gap-2">
+              <Label id="booking-time-label" className="text-t1-cream flex items-center gap-2">
                 <Clock className="w-4 h-4 text-t1-red" />
                 Select Time
               </Label>
               {!selectedDate ? (
                 <p className="text-sm text-muted-foreground">Pick a day to see its sessions</p>
               ) : (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="booking-time-label">
                   {availableTimes.map(({ time, label }) => (
                     <button
                       key={time}
                       onClick={() => setSelectedTime(time)}
+                      aria-pressed={selectedTime === time}
                       className={`p-3 rounded-xl text-center transition-all ${
                         selectedTime === time
                           ? 'bg-t1-red text-white ring-2 ring-t1-red ring-offset-2 ring-offset-t1-black'
@@ -524,7 +526,7 @@ export function AssessmentBooking({ onBack, onSuccess }: AssessmentBookingProps)
             </div>
 
             {error && (
-              <p className="text-t1-red text-sm">{error}</p>
+              <p role="alert" className="text-red-400 text-sm">{error}</p>
             )}
 
             <Button

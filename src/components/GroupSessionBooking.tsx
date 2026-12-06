@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Calendar, Clock, Users, ChevronLeft, ChevronRight, X, Loader2, CheckCircle, AlertTriangle } from 'lucide-react'
 import { Button } from './ui/button'
 import { supabase } from '../lib/supabase'
+import { notify } from '../lib/notify'
 
 type GroupSessionBookingProps = {
   memberId: string
@@ -176,12 +177,12 @@ export function GroupSessionBooking({ memberId, memberLevel, memberBranch }: Gro
     if (isDatePast(date) || hasBooking(groupClass.id, date)) return
 
     if (isSessionCancelled(groupClass.id, date)) {
-      alert('This class has been cancelled.')
+      notify.error('This class has been cancelled.')
       return
     }
 
     if (isBookingWindowClosed(groupClass, date)) {
-      alert('Booking window closed: classes must be booked at least 1 hour before start time.')
+      notify.error('Booking closed for this class.', { description: 'Classes must be booked at least 1 hour before they start.' })
       return
     }
     

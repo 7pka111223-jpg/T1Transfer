@@ -19,13 +19,12 @@
     return now.getDay() === 6 && now.getHours() >= 0
   }
 
-import { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react'
 import { User, Calendar, Dumbbell, TrendingUp, LogOut, QrCode, ChevronRight, Award, Clock, AlertTriangle, Check, X, Users, Zap, Gift } from 'lucide-react'
 import { Button } from './ui/button'
 import { GlassTabBar } from './ui/GlassTabBar'
 import { supabase } from '../lib/supabase'
 import { MemberData } from './MemberLogin'
-import { WorkoutTracking } from './WorkoutTracking'
 import { QrScannerView } from './QrScanner'
 import {
   getSubscriptionStatus,
@@ -37,6 +36,10 @@ import {
   gymDateString,
   type SubscriptionStatus,
 } from '../lib/gym'
+import { notify, errorMessage } from '../lib/notify'
+
+// The Progress tab (PR charts and forms) loads on first visit.
+const WorkoutTracking = lazy(() => import('./WorkoutTracking').then(m => ({ default: m.WorkoutTracking })))
 
 type MemberDashboardProps = {
   member: MemberData
@@ -561,7 +564,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
       if (sessionError) throw sessionError
 
       if (sessionData?.status === 'cancelled') {
-        alert('This class has been cancelled.')
+        notify.error('This class has been cancelled.')
         return
       }
 
@@ -1085,10 +1088,9 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
 
       setMyBookings(prev => prev.map(b => b.id === booking.id ? { ...b, status: 'attended', checked_in_at: nowIso } : b))
       setAttendanceCount(prev => prev + 1)
-      alert('Attendance recorded. Enjoy your class!')
+      notify.success('Attendance recorded. Enjoy your class!')
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Check-in failed'
-      alert(message)
+      notify.error(errorMessage(err, 'Check-in failed. Please try again.'))
     } finally {
       setClassCheckInLoading(null)
     }
@@ -1115,7 +1117,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
   }
 
   return (
-    <div className="h-screen bg-t1-black text-t1-cream overflow-y-auto glass-bar-spacer">
+    <main id="main-content" className="h-screen bg-t1-black text-t1-cream overflow-y-auto glass-bar-spacer">
       {activeTab !== 'profile' && (
         <div className="sticky top-0 z-40 bg-black/90 backdrop-blur-xl border-b border-white/5 shadow-lg shadow-black/40" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="max-w-md mx-auto px-4 sm:px-6 py-4 sm:py-5">
@@ -1130,7 +1132,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h2 className="font-cinzel font-bold text-lg sm:text-xl leading-tight truncate">{liveMember.full_name}</h2>
+                  <h1 className="font-cinzel font-bold text-lg sm:text-xl leading-tight truncate">{liveMember.full_name}</h1>
                   <div className="flex items-center gap-2 flex-wrap text-xs sm:text-sm text-zinc-400 mt-1">
                     <span>{liveMember.member_id}</span>
                   </div>
@@ -1143,6 +1145,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
                   onClick={() => setShowAttendModal(true)}
                   className="p-2.5 sm:p-3 rounded-xl bg-gradient-to-r from-t1-red/85 to-t1-dark-red/90 border border-red-500/30 text-white shadow-md shadow-t1-red/30 hover:shadow-t1-red/50 transition-all active:scale-95"
                   title="Check In"
+                  aria-label="Check in"
                 >
                   <QrCode className="w-5 h-5 sm:w-6 sm:h-6" />
                 </button>
@@ -1365,7 +1368,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
                 ) : (
                   <>
                     <p className="font-cinzel font-bold text-lg text-t1-cream mt-1">Nothing booked</p>
-                    <button onClick={() => setActiveTab('classes')} className="text-sm text-t1-red hover:text-t1-cream transition-colors">
+                    <button onClick={() => setActiveTab('classes')} className="text-sm text-red-400 hover:text-t1-cream transition-colors">
                       Book a class →
                     </button>
                   </>
@@ -1459,7 +1462,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
                               <Users className="w-4 h-4 text-t1-gold" />
                               Pool usage by athlete
                             </span>
-                            {poolUsageLoading && <span className="text-xs text-zinc-500">Loading…</span>}
+                            {poolUsageLoading && <span className="text-xs text-zinc-400">Loading…</span>}
                           </div>
                           <div className="space-y-2">
                             {sharedPoolUsage.map(u => {
@@ -1470,7 +1473,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
                                   <div className="flex items-center justify-between text-sm">
                                     <span className="font-semibold text-t1-cream">
                                       {u.full_name}
-                                      {isMe && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded-full bg-t1-gold/20 text-t1-gold font-bold">YOU</span>}
+                                      {isMe && <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded-full bg-t1-gold/20 text-t1-gold font-bold">YOU</span>}
                                     </span>
                                     <span className="text-xs text-zinc-400">{u.used} session{u.used === 1 ? '' : 's'}</span>
                                   </div>
@@ -1530,7 +1533,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
               <div className="bg-secondary rounded-2xl p-5 border border-t1-red/10">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-cinzel font-semibold">Latest Metrics</h3>
-                  <button className="text-xs text-t1-red flex items-center gap-1">
+                  <button className="text-xs text-red-400 flex items-center gap-1">
                     View all <ChevronRight className="w-3 h-3" />
                   </button>
                 </div>
@@ -1806,7 +1809,9 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
               <p className="text-t1-gold text-sm font-semibold">Track your journey and personal records</p>
             </header>
             <div className="mt-2">
-              <WorkoutTracking memberId={member.id} />
+              <Suspense fallback={<div className="flex justify-center py-12" role="status" aria-label="Loading"><div className="w-8 h-8 border-2 border-t1-red border-t-transparent rounded-full animate-spin" /></div>}>
+                <WorkoutTracking memberId={member.id} />
+              </Suspense>
             </div>
           </section>
         )}
@@ -1820,7 +1825,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
               <div className={`w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full bg-gradient-to-br ${getLevelColor(liveMember.level)} flex items-center justify-center text-3xl sm:text-4xl mb-3 sm:mb-4`}>
                 {getLevelIcon(liveMember.level)}
               </div>
-              <h2 className="text-lg sm:text-xl font-cinzel font-bold">{liveMember.full_name}</h2>
+              <h1 className="text-lg sm:text-xl font-cinzel font-bold">{liveMember.full_name}</h1>
               <p className="text-muted-foreground text-sm">{liveMember.member_id}</p>
               <span className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-bold ${getLevelBadgeClass(liveMember.level)}`}>
                 {liveMember.level} Level
@@ -1914,7 +1919,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
               <Button 
                 onClick={onLogout}
                 variant="outline"
-                className="w-full h-12 bg-t1-red/10 border-t1-red/30 hover:bg-t1-red/20 text-t1-red rounded-xl font-cinzel"
+                className="w-full h-12 bg-t1-red/10 border-t1-red/30 hover:bg-t1-red/20 text-red-400 rounded-xl font-cinzel"
               >
                 <LogOut className="w-4 h-4 mr-2" />
                 Logout
@@ -1934,6 +1939,6 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
           { id: 'profile', icon: User, label: 'Profile' },
         ]}
       />
-    </div>
+    </main>
   )
 }

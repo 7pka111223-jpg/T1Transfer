@@ -7,6 +7,7 @@ import { Label } from '../ui/label'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu'
 import { PaymentsPage } from './member-profile/PaymentsPage'
 import { PrsPage } from './member-profile/PrsPage'
+import { notify, confirmAction } from '../../lib/notify'
 
 type Member = {
   id: string
@@ -196,7 +197,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
 
       if (error) throw error
       if (data?.error) throw new Error(data.error)
-      alert(`PIN reset for ${member.full_name}. Member must complete account activation on next login.`)
+      notify.success(`PIN reset for ${member.full_name}.`, { description: 'They activate their account again on next login.' })
       member.status = 'pending'
     } catch (err) {
       setSaveError('Failed to reset PIN')
@@ -406,7 +407,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
 
   const handleRemoveSubscription = async () => {
     if (!memberSubscription) return
-    if (!window.confirm('Remove this subscription? This member will no longer have access.')) return
+    if (!(await confirmAction({ title: 'Remove this subscription?', description: 'This member will no longer have access.', confirmLabel: 'Remove', destructive: true }))) return
 
     setIsSaving(true)
     setSaveError('')
@@ -523,6 +524,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                 onClick={handleCall}
                 className="p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all"
                 title="Call member"
+                aria-label="Call member"
               >
                 <PhoneIcon className="w-5 h-5 text-t1-cream" />
               </button>
@@ -530,6 +532,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                 onClick={handleWhatsApp}
                 className="p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all"
                 title="Send WhatsApp message"
+                aria-label="Send WhatsApp message"
               >
                 <MessageCircle className="w-5 h-5 text-t1-cream" />
               </button>
@@ -538,6 +541,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                   <button
                     className="p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all"
                     title="More options"
+                    aria-label="More options"
                   >
                     <MoreVertical className="w-5 h-5 text-t1-cream" />
                   </button>
@@ -853,14 +857,14 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                           setSubscriptionEndDate(memberSubscription.end_date)
                           setSubscriptionSessions(memberSubscription.sessions_remaining?.toString() || '')
                         }}
-                        className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white transition-all text-sm font-semibold"
+                        className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border border-t1-red/30 bg-t1-red/10 hover:bg-t1-red/20 text-t1-cream transition-all text-sm font-semibold"
                       >
                         <Edit2 className="w-4 h-4" />
                         Edit
                       </button>
                       <button
                         onClick={() => setEditingSubscription(true)}
-                        className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white transition-all text-sm font-semibold"
+                        className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border border-t1-red/30 bg-t1-red/10 hover:bg-t1-red/20 text-t1-cream transition-all text-sm font-semibold"
                       >
                         <Repeat2 className="w-4 h-4" />
                         Change
@@ -882,8 +886,8 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                         </div>
                       )}
                       <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">End Date *</Label>
-                        <Input
+                        <Label htmlFor="profile-end-date" className="text-xs text-muted-foreground">End Date *</Label>
+                        <Input id="profile-end-date"
                           type="date"
                           value={subscriptionEndDate}
                           onChange={(e) => setSubscriptionEndDate(e.target.value)}
@@ -893,8 +897,8 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                       </div>
                       {subscriptionPackages.find(p => p.id === memberSubscription.package_id)?.type === 'session' && (
                         <div className="space-y-1">
-                          <Label className="text-xs text-muted-foreground">Remaining Sessions *</Label>
-                          <Input
+                          <Label htmlFor="profile-remaining-sessions" className="text-xs text-muted-foreground">Remaining Sessions *</Label>
+                          <Input id="profile-remaining-sessions"
                             type="number"
                             min="0"
                             value={subscriptionSessions}
@@ -1002,7 +1006,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                 ))}
               </div>
               {payments.length > 3 && (
-                <button className="text-xs text-t1-red hover:text-t1-gold mt-2 transition-colors">
+                <button className="text-xs text-red-400 hover:text-t1-gold mt-2 transition-colors">
                   View All ({payments.length})
                 </button>
               )}
@@ -1030,7 +1034,7 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                 ))}
               </div>
               {prs.length > 0 && (
-                <button className="text-xs text-t1-red hover:text-t1-gold mt-2 transition-colors">
+                <button className="text-xs text-red-400 hover:text-t1-gold mt-2 transition-colors">
                   View All ({prs.length})
                 </button>
               )}
@@ -1094,13 +1098,13 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                   </div>
                 </div>
               ) : (
-                <div onClick={() => setEditingMedical(true)} className="cursor-pointer">
+                <button type="button" onClick={() => setEditingMedical(true)} aria-label={member.medical_notes ? 'Edit medical notes' : 'Add medical notes'} className="w-full text-left rounded-lg -m-1 p-1 hover:bg-t1-red/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-t1-red/60">
                   {member.medical_notes ? (
-                    <p className="text-xs text-muted-foreground">{member.medical_notes}</p>
+                    <span className="block text-xs text-muted-foreground">{member.medical_notes}</span>
                   ) : (
-                    <p className="text-xs text-muted-foreground italic">No medical notes - Click to add</p>
+                    <span className="block text-xs text-muted-foreground italic">No medical notes - Click to add</span>
                   )}
-                </div>
+                </button>
               )}
             </div>
 
@@ -1132,8 +1136,8 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
               {editingEmergency ? (
                 <div className="space-y-3">
                   <div>
-                    <Label className="text-xs text-muted-foreground mb-1">Name *</Label>
-                    <Input
+                    <Label htmlFor="profile-name" className="text-xs text-muted-foreground mb-1">Name *</Label>
+                    <Input id="profile-name"
                       value={emergencyForm.name}
                       onChange={(e) => setEmergencyForm(prev => ({ ...prev, name: e.target.value }))}
                       placeholder="Full name"
@@ -1142,8 +1146,8 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                     />
                   </div>
                   <div>
-                    <Label className="text-xs text-muted-foreground mb-1">Phone *</Label>
-                    <Input
+                    <Label htmlFor="profile-phone" className="text-xs text-muted-foreground mb-1">Phone *</Label>
+                    <Input id="profile-phone"
                       value={emergencyForm.phone}
                       onChange={(e) => setEmergencyForm(prev => ({ ...prev, phone: e.target.value }))}
                       placeholder="Phone number"
@@ -1152,8 +1156,8 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                     />
                   </div>
                   <div>
-                    <Label className="text-xs text-muted-foreground mb-1">Relationship *</Label>
-                    <select
+                    <Label htmlFor="profile-relationship" className="text-xs text-muted-foreground mb-1">Relationship *</Label>
+                    <select id="profile-relationship"
                       value={emergencyForm.relationship}
                       onChange={(e) => setEmergencyForm(prev => ({ ...prev, relationship: e.target.value }))}
                       className="w-full h-9 bg-t1-black border border-t1-red/20 text-t1-cream rounded-lg px-3 text-sm"
@@ -1198,26 +1202,26 @@ export function MemberProfilePanel({ member, adminToken, onBack }: MemberProfile
                   </div>
                 </div>
               ) : (
-                <div onClick={() => setEditingEmergency(true)} className="cursor-pointer">
+                <button type="button" onClick={() => setEditingEmergency(true)} aria-label={member.emergency_contact ? 'Edit emergency contact' : 'Add emergency contact'} className="w-full text-left rounded-lg -m-1 p-1 hover:bg-t1-red/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-t1-red/60">
                   {member.emergency_contact ? (
                     (() => {
                       try {
                         const ec = JSON.parse(member.emergency_contact)
                         return (
-                          <div className="space-y-1 text-xs">
-                            <p className="font-semibold">{ec.name}</p>
-                            <p className="text-muted-foreground">{ec.phone}</p>
-                            <p className="text-muted-foreground">{ec.relationship}</p>
-                          </div>
+                          <span className="block space-y-1 text-xs">
+                            <span className="block font-semibold">{ec.name}</span>
+                            <span className="block text-muted-foreground">{ec.phone}</span>
+                            <span className="block text-muted-foreground">{ec.relationship}</span>
+                          </span>
                         )
                       } catch {
-                        return <p className="text-xs text-muted-foreground italic">Invalid format - Click to fix</p>
+                        return <span className="block text-xs text-muted-foreground italic">Invalid format - Click to fix</span>
                       }
                     })()
                   ) : (
-                    <p className="text-xs text-muted-foreground italic">No emergency contact - Click to add</p>
+                    <span className="block text-xs text-muted-foreground italic">No emergency contact - Click to add</span>
                   )}
-                </div>
+                </button>
               )}
             </div>
           </div>

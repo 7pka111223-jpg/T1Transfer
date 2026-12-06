@@ -4,6 +4,7 @@ import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { supabase } from '../../lib/supabase'
 import { formatGymClock, gymDateString } from '../../lib/gym'
+import { notify } from '../../lib/notify'
 
 // Admin-only: who checked in for their session, overrides for late arrivals,
 // and each staff member's weekly session times. All rules live in the
@@ -145,7 +146,7 @@ export function CoachAttendance({ adminToken }: { adminToken?: string }) {
       p_token: adminToken, p_admin_id: row.admin_id, p_date: row.gym_date, p_note: overrideNote,
     })
     if (error || data?.error) {
-      alert(data?.error === 'note_required' ? 'Add a short note (e.g. why they were late).' : 'Could not mark present.')
+      notify.error(data?.error === 'note_required' ? 'Add a short note, e.g. why they were late.' : 'Could not mark present.')
       return
     }
     setOverrideFor(null)
@@ -163,7 +164,7 @@ export function CoachAttendance({ adminToken }: { adminToken?: string }) {
     })
     setSavingCell(null)
     if (error || data?.error) {
-      alert('Could not save the schedule.')
+      notify.error('Could not save the schedule.')
       return
     }
     await loadStaff()
@@ -202,7 +203,7 @@ export function CoachAttendance({ adminToken }: { adminToken?: string }) {
     }
   }
 
-  if (error) return <p className="text-t1-red text-sm">{error}</p>
+  if (error) return <p role="alert" className="text-red-400 text-sm">{error}</p>
 
   const days = report ? [...new Set(report.map(r => r.gym_date))] : []
 
@@ -366,7 +367,7 @@ export function CoachAttendance({ adminToken }: { adminToken?: string }) {
                       <button
                         onClick={() => saveTime(person, weekday, '')}
                         disabled={savingCell === key}
-                        className="p-1 text-muted-foreground hover:text-t1-red"
+                        className="p-1 text-muted-foreground hover:text-red-400"
                         aria-label={`Set ${label} to not assigned`}
                         title="Set to N/A"
                       >
