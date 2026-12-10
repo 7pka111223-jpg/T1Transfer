@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
-import { ArrowLeft, Plus, Trash2, Edit2, Check, X, Dumbbell, Users, TrendingUp, Settings, Bell, ChevronRight, Search, UserPlus, CreditCard, Star, Activity, Clock, Award, Calendar, Shield, DollarSign, Phone, MessageCircle, XCircle, MapPin, MoreVertical, AlertTriangle, QrCode, Download, UserCheck } from 'lucide-react'
+import { ArrowLeft, Plus, Trash2, Edit2, Check, X, Dumbbell, Users, TrendingUp, Settings, Bell, ChevronRight, Search, UserPlus, CreditCard, Star, Activity, Clock, Award, Calendar, Shield, DollarSign, Phone, MessageCircle, XCircle, MapPin, MoreVertical, AlertTriangle, QrCode, Download, UserCheck, Trophy } from 'lucide-react'
 import { Button } from './ui/button'
 import { GlassTabBar } from './ui/GlassTabBar'
 import { Input } from './ui/input'
@@ -17,6 +17,7 @@ const MemberProfilePanel = lazy(() => import('./admin/MemberProfilePanel').then(
 const SharedSubscriptions = lazy(() => import('./admin/SharedSubscriptions').then(m => ({ default: m.SharedSubscriptions })))
 const CheckInQrScreen = lazy(() => import('./CheckInQrScreen').then(m => ({ default: m.CheckInQrScreen })))
 const CoachAttendance = lazy(() => import('./admin/CoachAttendance').then(m => ({ default: m.CoachAttendance })))
+const AdminLeaderboardPanel = lazy(() => import('./admin/AdminLeaderboardPanel').then(m => ({ default: m.AdminLeaderboardPanel })))
 const panelFallback = <div className="flex justify-center py-12" role="status" aria-label="Loading"><div className="w-8 h-8 border-2 border-t1-red border-t-transparent rounded-full animate-spin" /></div>
 
 type AdminDashboardProps = {
@@ -213,7 +214,7 @@ const removeDeductionLedger = async (opts: {
 const toDateInputValue = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
-type AdminTab = 'overview' | 'classes' | 'newuser' | 'attendance' | 'payments' | 'members' | 'movements' | 'shared' | 'expiring' | 'qr' | 'coaches'
+type AdminTab = 'overview' | 'classes' | 'newuser' | 'attendance' | 'payments' | 'members' | 'movements' | 'leaderboard' | 'shared' | 'expiring' | 'qr' | 'coaches'
 
 // Pages grouped under one bottom-bar tab, switched with a strip at the top.
 const MEMBER_TABS: { id: AdminTab; label: string; count?: number }[] = [
@@ -772,8 +773,20 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
   }
 
   const handleDeleteRecord = async (id: string) => {
+    const ok = await confirmAction({
+      title: 'Delete PR record?',
+      description: 'Remove this personal record from the athlete and leaderboard?',
+      confirmLabel: 'Delete',
+      destructive: true,
+    })
+    if (!ok) return
     const { error } = await supabase.from('personal_records').delete().eq('id', id)
-    if (!error) loadData()
+    if (error) {
+      notify.error(errorMessage(error, 'Failed to delete record.'))
+    } else {
+      notify.success('PR record deleted')
+      await loadData()
+    }
   }
 
   const handleAddMovement = async (e: React.FormEvent) => {
@@ -1751,6 +1764,19 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
                     <h4 className="font-cinzel font-semibold group-hover:text-t1-gold transition-colors">Movements</h4>
                   </div>
                   <p className="text-sm text-muted-foreground">Manage exercises for personal records</p>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('leaderboard')}
+                  className="bg-secondary rounded-2xl p-5 border border-t1-gold/25 hover:border-t1-gold/50 transition-all text-left group"
+                >
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 rounded-lg bg-t1-gold/20">
+                      <Trophy className="w-5 h-5 text-t1-gold" />
+                    </div>
+                    <h4 className="font-cinzel font-semibold group-hover:text-t1-gold transition-colors">Leaderboard &amp; PRs</h4>
+                  </div>
+                  <p className="text-sm text-muted-foreground">Log verified member PRs &amp; view rankings</p>
                 </button>
               </div>
             </div>
@@ -3026,6 +3052,19 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
           </>
         )}
 
+        {activeTab === 'leaderboard' && !isCoach && (
+          <Suspense fallback={panelFallback}>
+            <AdminLeaderboardPanel
+              members={members}
+              movements={movements}
+              records={records}
+              onBack={() => setActiveTab('overview')}
+              onRecordsChanged={loadData}
+              onDeleteRecord={handleDeleteRecord}
+            />
+          </Suspense>
+        )}
+
         {activeTab === 'movements' && (
           <>
             <div className="flex items-center justify-between">
@@ -3151,7 +3190,7 @@ export function AdminDashboard({ admin, onLogout }: AdminDashboardProps) {
           active={activeTab}
           onSelect={setActiveTab}
           tabs={[
-            { id: 'overview', icon: TrendingUp, label: 'Home', group: ['overview', 'movements'] },
+            { id: 'overview', icon: TrendingUp, label: 'Home', group: ['overview', 'movements', 'leaderboard'] },
             { id: 'classes', icon: Calendar, label: 'Classes' },
             { id: 'qr', icon: QrCode, label: 'Check-in', group: CHECK_IN_TAB_IDS },
             { id: 'newuser', icon: UserPlus, label: 'Leads', badge: pendingLeads.length },

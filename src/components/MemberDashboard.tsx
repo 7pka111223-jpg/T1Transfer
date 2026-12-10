@@ -20,7 +20,7 @@
   }
 
 import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react'
-import { User, Calendar, Dumbbell, TrendingUp, LogOut, QrCode, ChevronRight, Award, Clock, AlertTriangle, Check, X, Users, Zap, Gift } from 'lucide-react'
+import { User, Calendar, Dumbbell, TrendingUp, LogOut, QrCode, ChevronRight, Award, Clock, AlertTriangle, Check, X, Users, Zap, Gift, Trophy } from 'lucide-react'
 import { Button } from './ui/button'
 import { GlassTabBar } from './ui/GlassTabBar'
 import { supabase } from '../lib/supabase'
@@ -39,6 +39,7 @@ import { notify, errorMessage } from '../lib/notify'
 
 // Heavy tabs and camera scanner load on demand.
 const WorkoutTracking = lazy(() => import('./WorkoutTracking').then(m => ({ default: m.WorkoutTracking })))
+const Leaderboard = lazy(() => import('./Leaderboard').then(m => ({ default: m.Leaderboard })))
 const QrScannerView = lazy(() => import('./QrScanner').then(m => ({ default: m.QrScannerView })))
 
 type MemberDashboardProps = {
@@ -113,7 +114,7 @@ type ClassBooking = {
 }
 
 export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHandled }: MemberDashboardProps) {
-  const [activeTab, setActiveTab] = useState<'home' | 'classes' | 'progress' | 'profile'>('home')
+  const [activeTab, setActiveTab] = useState<'home' | 'classes' | 'leaderboard' | 'progress' | 'profile'>('home')
   const [liveMember, setLiveMember] = useState<MemberData | null>(null)
   const [isLoadingMember, setIsLoadingMember] = useState(true)
   const [dataLoaded, setDataLoaded] = useState(false)
@@ -147,7 +148,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
     warning: string | null
   } | null>(null)
   const [showPastBookings, setShowPastBookings] = useState(false)
-  const [lastTabBeforePastBookings, setLastTabBeforePastBookings] = useState<'home' | 'classes' | 'progress' | 'profile'>('home')
+  const [lastTabBeforePastBookings, setLastTabBeforePastBookings] = useState<'home' | 'classes' | 'leaderboard' | 'progress' | 'profile'>('home')
 
   // Guards that make a QR check-in run at most once: one at a time (overlapping
   // scans/callbacks are ignored) and one per deep-link payload.
@@ -1342,7 +1343,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
         </div>
       )}
 
-      <div className="max-w-md mx-auto px-6 py-6 space-y-6">
+      <div className={`${activeTab === 'leaderboard' ? 'max-w-2xl px-4 sm:px-6' : 'max-w-md px-6'} mx-auto py-6 space-y-6`}>
         {activeTab === 'home' && (
           <>
             <div className="rounded-2xl p-5 bg-gradient-to-br from-t1-red/25 via-t1-black to-t1-black border border-t1-red/30 shadow-lg flex items-center justify-between gap-4">
@@ -1574,10 +1575,18 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
                   <p className="text-xs text-muted-foreground">View your journey</p>
                 </button>
                 <button 
-                  onClick={() => window.open('https://coach.tripleonebars.com', '_blank', 'noopener,noreferrer')}
-                  className="p-4 rounded-2xl bg-gradient-to-br from-t1-gold/20 to-t1-red/20 border border-t1-gold/30 text-left hover:from-t1-gold/30 hover:to-t1-red/30 transition-all col-span-2"
+                  onClick={() => setActiveTab('leaderboard')}
+                  className="p-4 rounded-2xl bg-gradient-to-br from-t1-gold/20 to-t1-red/20 border border-t1-gold/30 text-left hover:from-t1-gold/30 hover:to-t1-red/30 transition-all"
                 >
-                  <Dumbbell className="w-6 h-6 text-t1-gold mb-2" />
+                  <Trophy className="w-6 h-6 text-t1-gold mb-2" />
+                  <p className="font-cinzel font-semibold text-sm">Leaderboard</p>
+                  <p className="text-xs text-muted-foreground">Rankings &amp; compare</p>
+                </button>
+                <button 
+                  onClick={() => window.open('https://coach.tripleonebars.com', '_blank', 'noopener,noreferrer')}
+                  className="p-4 rounded-2xl bg-gradient-to-br from-t1-red/20 to-t1-gold/15 border border-t1-red/30 text-left hover:from-t1-red/30 hover:to-t1-gold/25 transition-all"
+                >
+                  <Dumbbell className="w-6 h-6 text-t1-red mb-2" />
                   <p className="font-cinzel font-semibold text-sm">Online Coaching</p>
                   <p className="text-xs text-muted-foreground">Train with your coach</p>
                 </button>
@@ -1802,6 +1811,12 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
           </div>
         )}
 
+        {activeTab === 'leaderboard' && (
+          <Suspense fallback={<div className="flex justify-center py-12" role="status" aria-label="Loading"><div className="w-8 h-8 border-2 border-t1-red border-t-transparent rounded-full animate-spin" /></div>}>
+            <Leaderboard currentMember={liveMember} />
+          </Suspense>
+        )}
+
         {activeTab === 'progress' && (
           <section className="flex flex-col gap-8 max-w-2xl mx-auto px-2 sm:px-0">
             <header className="flex flex-col gap-1 border-b border-t1-red/20 pb-4">
@@ -1939,6 +1954,7 @@ export function MemberDashboard({ member, onLogout, checkInPayload, onCheckInHan
         tabs={[
           { id: 'home', icon: Dumbbell, label: 'Home' },
           { id: 'classes', icon: Calendar, label: 'Classes' },
+          { id: 'leaderboard', icon: Trophy, label: 'Ranks' },
           { id: 'progress', icon: TrendingUp, label: 'Progress' },
           { id: 'profile', icon: User, label: 'Profile' },
         ]}

@@ -25,6 +25,29 @@ const MEMBER = {
   level: 'Warrior', profile_image_url: null, medical_notes: null, emergency_contact: null,
   loyalty_points: 0, branch_id: null,
 }
+const MEMBER_RIVAL = {
+  id: '00000000-0000-4000-8000-000000000011', member_id: 'T0011', full_name: 'Rival Athlete',
+  phone: '01000000011', email: null, date_of_birth: null, gender: null, status: 'active',
+  level: 'Spartan', profile_image_url: null, medical_notes: null, emergency_contact: null,
+  loyalty_points: 0, branch_id: null,
+}
+const SMOKE_MOVEMENTS = [
+  { id: 'mov-mu', name: 'Muscle-ups', description: 'Bar or ring muscle-up', is_active: true },
+  { id: 'mov-pu', name: 'Pull-ups', description: 'Standard pull-up', is_active: true },
+  { id: 'mov-bpu', name: 'Band Pull-ups', description: 'Band assisted pull-up', is_active: true },
+  { id: 'mov-apu', name: 'Australian Pull-ups', description: 'Inverted row', is_active: true },
+  { id: 'mov-dip', name: 'Dips', description: 'Parallel bar dips', is_active: true },
+  { id: 'mov-bdip', name: 'Bench Dips', description: 'Bench dips', is_active: true },
+  { id: 'mov-push', name: 'Push-ups', description: 'Floor push-up', is_active: true },
+  { id: 'mov-sq', name: 'Squats', description: 'Bodyweight or weighted squats', is_active: true },
+  { id: 'mov-lr', name: 'Leg Raises', description: 'Hanging leg raises', is_active: true },
+]
+const SMOKE_PRS = [
+  { id: 'pr-1', member_id: MEMBER.id, movement_id: 'mov-mu', record_type: 'max_reps', value: 12, weight_used: null, notes: null, recorded_at: '2026-10-01T12:00:00Z' },
+  { id: 'pr-2', member_id: MEMBER.id, movement_id: 'mov-dip', record_type: 'weighted', value: 40, weight_used: null, notes: null, recorded_at: '2026-10-02T12:00:00Z' },
+  { id: 'pr-3', member_id: MEMBER_RIVAL.id, movement_id: 'mov-pu', record_type: 'max_reps', value: 25, weight_used: null, notes: null, recorded_at: '2026-10-02T12:00:00Z' },
+  { id: 'pr-4', member_id: MEMBER_RIVAL.id, movement_id: 'mov-mu', record_type: 'weighted', value: 20, weight_used: null, notes: null, recorded_at: '2026-10-03T12:00:00Z' },
+]
 const ADMIN = { id: '00000000-0000-4000-8000-000000000002', full_name: 'Smoke Admin', email: '', role: 'admin' }
 const COACH = { id: '00000000-0000-4000-8000-000000000003', full_name: 'Smoke Coach', email: '', role: 'coach' }
 const STAFF_SCHEDULE = [
@@ -69,9 +92,21 @@ const SCREENS = [
     expect: MEMBER.full_name, eachClock: true,
   },
   {
+    name: 'member leaderboard',
+    storage: { t1_member: { ...MEMBER, session_token: 'smoke-member' }, t1_view: 'member-dashboard' },
+    click: 'Ranks',
+    expect: ['Leaderboard', 'Max Weight', 'Max Reps', 'PODIUM LEADERS', MEMBER.full_name, MEMBER_RIVAL.full_name, 'Compare'],
+    forbid: ['Log PR'],
+  },
+  {
     name: 'admin dashboard',
     storage: { t1_admin: { ...ADMIN, session_token: 'smoke-admin' }, t1_view: 'admin-dashboard' },
     expect: ADMIN.full_name, eachClock: true,
+  },
+  {
+    name: 'admin leaderboard & PR logging',
+    storage: { t1_admin: { ...ADMIN, session_token: 'smoke-admin' }, t1_view: 'admin-dashboard', adminActiveTab: 'leaderboard' },
+    expect: ['Leaderboard & PR Logging', 'Log Verified Athlete PR', 'Save Verified PR', 'PODIUM LEADERS', MEMBER.full_name, MEMBER_RIVAL.full_name],
   },
   {
     name: 'admin coaches tab',
@@ -169,6 +204,9 @@ const mock = createServer(async (req, res) => {
     if (name === 'members') return send(200, MEMBER)
     return send(406, { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' })
   }
+  if (name === 'members') return send(200, [MEMBER, MEMBER_RIVAL])
+  if (name === 'movements') return send(200, SMOKE_MOVEMENTS)
+  if (name === 'personal_records') return send(200, SMOKE_PRS)
   return send(200, [])
 })
 
