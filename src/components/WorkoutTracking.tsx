@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react'
-import { TrendingUp, Plus, Trophy, Weight, Repeat, ChevronDown, X, Target, Activity } from 'lucide-react'
-import { Button } from './ui/button'
+import { useState, useEffect, useMemo } from 'react'
+import { TrendingUp, Trophy, Weight, Repeat, ChevronDown, Target, Activity, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { MOVEMENT_FAMILIES, matchCanonicalMovement, type MovementFamilyKey } from '../lib/leaderboard'
 
 type Movement = {
   id: string
@@ -28,15 +28,46 @@ type WorkoutTrackingProps = {
 export function WorkoutTracking({ memberId }: WorkoutTrackingProps) {
   const [movements, setMovements] = useState<Movement[]>([])
   const [personalRecords, setPersonalRecords] = useState<PersonalRecord[]>([])
-  const [showAddModal, setShowAddModal] = useState(false)
-  const [selectedMovement, setSelectedMovement] = useState<string>('')
-  const [recordType, setRecordType] = useState<'weighted' | 'max_reps'>('max_reps')
-  const [value, setValue] = useState('')
-  const [notes, setNotes] = useState('')
-  const [loading, setLoading] = useState(false)
   const [activeView, setActiveView] = useState<'records' | 'charts'>('records')
+  const [selectedFamily, setSelectedFamily] = useState<'all' | MovementFamilyKey>('all')
   const [selectedChartMovement, setSelectedChartMovement] = useState<string>('')
   const [chartType, setChartType] = useState<'weighted' | 'max_reps'>('max_reps')
+
+  const movementsByFamily = useMemo(() => {
+    const grouped: Record<MovementFamilyKey, Movement[]> = {
+      muscle_up: [],
+      pull_up: [],
+      dips: [],
+      push_up: [],
+      squats: [],
+      leg_raises: [],
+    }
+    const other: Movement[] = []
+    for (const m of movements) {
+      const canonical = matchCanonicalMovement(m.name)
+      if (canonical) grouped[canonical.family].push(m)
+      else other.push(m)
+    }
+    for (const fam of MOVEMENT_FAMILIES) {
+      const order = fam.movements.map(cm => cm.name.toLowerCase())
+      grouped[fam.key].sort((a, b) => {
+        const ia = order.indexOf(a.name.trim().toLowerCase())
+        const ib = order.indexOf(b.name.trim().toLowerCase())
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
+      })
+    }
+    return { grouped, other }
+  }, [movements])
+
+  const orderedMovements = useMemo(() => {
+    if (selectedFamily !== 'all') {
+      return movementsByFamily.grouped[selectedFamily] || []
+    }
+    return [
+      ...MOVEMENT_FAMILIES.flatMap(f => movementsByFamily.grouped[f.key]),
+      ...movementsByFamily.other,
+    ]
+  }, [movementsByFamily, selectedFamily])
 
   useEffect(() => {
     loadData()
@@ -63,31 +94,6 @@ export function WorkoutTracking({ memberId }: WorkoutTrackingProps) {
       }
     }
     if (recordsRes.data) setPersonalRecords(recordsRes.data)
-  }
-
-  const handleAddRecord = async () => {
-    if (!selectedMovement || !value) return
-    setLoading(true)
-
-    const { error } = await supabase
-      .from('personal_records')
-      .insert({
-        member_id: memberId,
-        movement_id: selectedMovement,
-        record_type: recordType,
-        value: parseFloat(value),
-        notes: notes || null,
-        recorded_at: new Date().toISOString()
-      })
-
-    if (!error) {
-      setShowAddModal(false)
-      setSelectedMovement('')
-      setValue('')
-      setNotes('')
-      loadData()
-    }
-    setLoading(false)
   }
 
   const getBestRecord = (movementId: string, type: 'weighted' | 'max_reps') => {
@@ -157,12 +163,10 @@ export function WorkoutTracking({ memberId }: WorkoutTrackingProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-lg sm:text-xl font-cinzel font-bold text-t1-cream tracking-tight">Personal Records</h3>
-        <Button
-          onClick={() => setShowAddModal(true)}
-          className="relative bg-gradient-t1 text-white rounded-xl font-cinzel text-sm h-10 px-4 shadow hover:opacity-95 active:scale-[0.98] transition-all border border-t1-gold/70"
-        >
-          <Plus className="w-4 h-4 mr-1" /> Log PR
-        </Button>
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-t1-gold/10 border border-t1-gold/30 text-[11px] font-semibold text-t1-gold">
+          <ShieldCheck className="w-3.5 h-3.5" />
+          Admin Verified
+        </span>
       </div>
 
       <div className="flex gap-2 p-1 bg-t1-black/60 rounded-2xl border border-t1-red/20 shadow">
@@ -184,7 +188,35 @@ export function WorkoutTracking({ memberId }: WorkoutTrackingProps) {
 
       {activeView === 'records' && (
         <div className="space-y-4">
-          {movements.map(movement => {
+          <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
+            <button
+              type="button"
+              onClick={() => setSelectedFamily('all')}
+              className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition border ${
+                selectedFamily === 'all'
+                  ? 'bg-gradient-t1 text-white border-t1-red font-bold'
+                  : 'bg-t1-black/60 text-zinc-300 border-zinc-800 hover:border-t1-red/40'
+              }`}
+            >
+              All ({movements.length})
+            </button>
+            {MOVEMENT_FAMILIES.map(fam => (
+              <button
+                key={fam.key}
+                type="button"
+                onClick={() => setSelectedFamily(fam.key)}
+                className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition border ${
+                  selectedFamily === fam.key
+                    ? 'bg-t1-gold text-t1-black border-t1-gold font-bold'
+                    : 'bg-t1-black/60 text-zinc-300 border-zinc-800 hover:border-t1-red/40'
+                }`}
+              >
+                {fam.shortLabel}
+              </button>
+            ))}
+          </div>
+
+          {orderedMovements.map(movement => {
             const weightedBest = getBestRecord(movement.id, 'weighted')
             const repsBest = getBestRecord(movement.id, 'max_reps')
             
@@ -252,9 +284,24 @@ export function WorkoutTracking({ memberId }: WorkoutTrackingProps) {
                 onChange={(e) => setSelectedChartMovement(e.target.value)}
                 className="w-full h-10 pl-3 pr-8 bg-secondary border border-t1-red/20 rounded-xl text-t1-cream appearance-none cursor-pointer focus:outline-none focus:border-t1-red/50"
               >
-                {movements.map(m => (
-                  <option key={m.id} value={m.id}>{m.name}</option>
-                ))}
+                {MOVEMENT_FAMILIES.map(fam => {
+                  const list = movementsByFamily.grouped[fam.key]
+                  if (!list || list.length === 0) return null
+                  return (
+                    <optgroup key={fam.key} label={fam.label}>
+                      {list.map(m => (
+                        <option key={m.id} value={m.id}>{m.name}</option>
+                      ))}
+                    </optgroup>
+                  )
+                })}
+                {movementsByFamily.other.length > 0 && (
+                  <optgroup label="Other">
+                    {movementsByFamily.other.map(m => (
+                      <option key={m.id} value={m.id}>{m.name}</option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
               <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             </div>
@@ -402,119 +449,10 @@ export function WorkoutTracking({ memberId }: WorkoutTrackingProps) {
                 <div className="text-center">
                   <TrendingUp className="w-12 h-12 mx-auto text-muted-foreground mb-2 opacity-50" />
                   <p className="text-muted-foreground font-semibold">No data for this movement</p>
-                  <p className="text-xs text-muted-foreground mt-1">Log your first PR to see progress</p>
+                  <p className="text-xs text-muted-foreground mt-1">PRs logged by your coach/admin will appear here</p>
                 </div>
               </div>
             )}
-          </div>
-        </div>
-      )}
-
-      {showAddModal && (
-        <div
-          className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="log-pr-dialog-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowAddModal(false)
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setShowAddModal(false)
-          }}
-        >
-          <div className="bg-t1-black border border-t1-red/30 rounded-2xl w-full max-w-sm p-6 space-y-5">
-            <div className="flex items-center justify-between">
-              <h3 id="log-pr-dialog-title" className="font-cinzel font-bold text-lg">Log Personal Record</h3>
-              <button type="button" onClick={() => setShowAddModal(false)} aria-label="Close dialog" className="p-2 text-muted-foreground hover:text-t1-cream rounded-lg">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="pr-movement-select" className="block text-sm text-muted-foreground mb-2">Movement</label>
-                <div className="relative">
-                  <select
-                    id="pr-movement-select"
-                    value={selectedMovement}
-                    onChange={(e) => setSelectedMovement(e.target.value)}
-                    className="w-full h-12 pl-4 pr-10 bg-secondary border border-t1-red/20 rounded-xl text-t1-cream appearance-none cursor-pointer focus:border-t1-red/50"
-                  >
-                    <option value="">Select movement</option>
-                    {movements.map(m => (
-                      <option key={m.id} value={m.id}>{m.name}</option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                </div>
-              </div>
-
-              <div>
-                <span id="pr-record-type-label" className="block text-sm text-muted-foreground mb-2">Record Type</span>
-                <div role="group" aria-labelledby="pr-record-type-label" className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    aria-pressed={recordType === 'max_reps'}
-                    onClick={() => setRecordType('max_reps')}
-                    className={`h-12 rounded-xl border transition-all ${
-                      recordType === 'max_reps' 
-                        ? 'bg-t1-red/20 border-t1-red text-red-400' 
-                        : 'border-t1-red/20 text-muted-foreground hover:border-t1-red/40'
-                    }`}
-                  >
-                    <Repeat className="w-4 h-4 inline mr-1" /> Max Reps
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={recordType === 'weighted'}
-                    onClick={() => setRecordType('weighted')}
-                    className={`h-12 rounded-xl border transition-all ${
-                      recordType === 'weighted' 
-                        ? 'bg-t1-gold/20 border-t1-gold text-t1-gold' 
-                        : 'border-t1-red/20 text-muted-foreground hover:border-t1-red/40'
-                    }`}
-                  >
-                    <Weight className="w-4 h-4 inline mr-1" /> Weighted
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="pr-value-input" className="block text-sm text-muted-foreground mb-2">
-                  {recordType === 'weighted' ? 'Weight (kg)' : 'Max Reps'}
-                </label>
-                <input
-                  id="pr-value-input"
-                  type="number"
-                  inputMode="decimal"
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                  placeholder="0"
-                  className="w-full h-12 px-4 bg-secondary border border-t1-red/20 rounded-xl text-t1-cream focus:border-t1-red/50"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="pr-notes-input" className="block text-sm text-muted-foreground mb-2">Notes (optional)</label>
-                <textarea
-                  id="pr-notes-input"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Any notes about this record..."
-                  rows={2}
-                  className="w-full px-4 py-3 bg-secondary border border-t1-red/20 rounded-xl text-t1-cream focus:border-t1-red/50 resize-none"
-                />
-              </div>
-            </div>
-
-            <Button
-              onClick={handleAddRecord}
-              disabled={!selectedMovement || !value || loading}
-              className="w-full h-12 bg-gradient-t1 text-white rounded-xl font-cinzel disabled:opacity-50"
-            >
-              {loading ? 'Saving...' : 'Save Record'}
-            </Button>
           </div>
         </div>
       )}

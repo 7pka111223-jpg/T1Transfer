@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { X, Loader2 } from 'lucide-react'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Label } from '../ui/label'
 import { supabase } from '../../lib/supabase'
+import { MOVEMENT_FAMILIES, matchCanonicalMovement, type MovementFamilyKey } from '../../lib/leaderboard'
 
 type Movement = {
   id: string
@@ -39,6 +40,32 @@ export function PrForm({ memberId, movements, onSubmit, onCancel }: PrFormProps)
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
+
+  const groupedMovements = useMemo(() => {
+    const grouped: Record<MovementFamilyKey, Movement[]> = {
+      muscle_up: [],
+      pull_up: [],
+      dips: [],
+      push_up: [],
+      squats: [],
+      leg_raises: [],
+    }
+    const other: Movement[] = []
+    for (const m of movements) {
+      const canonical = matchCanonicalMovement(m.name)
+      if (canonical) grouped[canonical.family].push(m)
+      else other.push(m)
+    }
+    for (const fam of MOVEMENT_FAMILIES) {
+      const order = fam.movements.map(cm => cm.name.toLowerCase())
+      grouped[fam.key].sort((a, b) => {
+        const ia = order.indexOf(a.name.trim().toLowerCase())
+        const ib = order.indexOf(b.name.trim().toLowerCase())
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
+      })
+    }
+    return { grouped, other }
+  }, [movements])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -101,11 +128,28 @@ export function PrForm({ memberId, movements, onSubmit, onCancel }: PrFormProps)
             required
           >
             <option value="">Select a movement</option>
-            {movements.map(m => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
+            {MOVEMENT_FAMILIES.map(fam => {
+              const list = groupedMovements.grouped[fam.key]
+              if (!list || list.length === 0) return null
+              return (
+                <optgroup key={fam.key} label={fam.label}>
+                  {list.map(m => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )
+            })}
+            {groupedMovements.other.length > 0 && (
+              <optgroup label="Other Movements">
+                {groupedMovements.other.map(m => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </div>
 
